@@ -1,0 +1,337 @@
+@property --value {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.filters app-smart-select {
+  flex: 1;
+  min-width: 0;
+}
+.actions app-smart-select {
+  min-width: 150px;
+}
+.filters:focus-within {
+  position: relative;
+  z-index: 40;
+}
+.heading:focus-within {
+  position: relative;
+  z-index: 45;
+}
+.kpi {
+  --tone: #7952ff;
+  background: linear-gradient(140deg, #fff 45%, #f5f0ff);
+  border: 1px solid #ece5fc;
+  padding-top: 25px;
+}
+.kpi:nth-child(2),
+.kpi:nth-child(5) {
+  --tone: #118ca4;
+  background: linear-gradient(140deg, #fff 45%, #ecfbfd);
+  border-color: #dff1f5;
+}
+.kpi:nth-child(3) {
+  --tone: #5576d7;
+  background: linear-gradient(140deg, #fff 45%, #eef3ff);
+}
+.kpi:before {
+  display: none;
+}
+.kpi-icon {
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 11px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, white);
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 650;
+  box-shadow: 0 4px 10px #52618c08;
+  transition: transform 0.25s;
+}
+.kpi > span {
+  padding-right: 30px;
+  min-height: 27px;
+}
+.kpi strong {
+  color: var(--tone);
+  font-size: 34px;
+}
+.kpi:hover .kpi-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+.kpi-value {
+  animation: value-in 0.3s ease-out;
+}
+@keyframes value-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 1200px) {
+  .filters app-smart-select {
+    flex-basis: 28%;
+  }
+}
+@media (max-width: 750px) {
+  .filters app-smart-select {
+    flex-basis: 100%;
+  }
+  .actions app-smart-select {
+    flex: 1;
+  }
+  .kpi strong {
+    font-size: 28px;
+  }
+}
+:host {
+  background:
+    radial-gradient(ellipse at 15% 0%, #ede8ff85, transparent 42%),
+    radial-gradient(ellipse at 95% 15%, #dcf7fc85, transparent 38%);
+  min-height: 100vh;
+}
+.topbar {
+  backdrop-filter: blur(14px);
+}
+.heading,
+.kpi,
+.insight-card,
+.filters,
+.workspace {
+  animation: arrive 0.55s both;
+}
+.kpi:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.kpi:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.kpi:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.kpi:nth-child(5) {
+  animation-delay: 0.24s;
+}
+.insight-card {
+  animation-delay: 0.15s;
+}
+.insight-card:nth-child(2) {
+  animation-delay: 0.22s;
+}
+.filters {
+  animation-delay: 0.25s;
+}
+.workspace {
+  animation-delay: 0.3s;
+}
+.kpi,
+.summary-card {
+  transition:
+    transform 0.22s,
+    box-shadow 0.22s;
+}
+.kpi:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 22px;
+  right: 22px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #7952ff, #20c8e7);
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+.kpi:hover:after {
+  opacity: 1;
+}
+.kpi:nth-child(2) strong,
+.kpi:nth-child(5) strong {
+  color: #14869c;
+}
+.kpi:nth-child(4) strong {
+  color: #7952ff;
+}
+.ring {
+  transition: --value 0.7s ease;
+  box-shadow: 0 8px 24px #7952ff12;
+}
+.seller-bar {
+  width: 100%;
+  border: 0;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  width: calc(100% + 16px);
+  background: transparent;
+  text-align: left;
+  border-radius: 8px;
+}
+.seller-bar:hover:not(:disabled) {
+  background: #f5f1ff;
+}
+.seller-bar i {
+  transition: width 0.65s ease;
+  animation: grow 0.7s both;
+  transform-origin: left;
+}
+.seller-bar:nth-child(2) i {
+  animation-delay: 0.08s;
+}
+.seller-bar:nth-child(3) i {
+  animation-delay: 0.16s;
+}
+.seller-bar:nth-child(4) i {
+  animation-delay: 0.24s;
+}
+.meter i {
+  transition: width 0.4s ease;
+}
+button {
+  transition:
+    transform 0.15s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.primary:hover:not(:disabled) {
+  box-shadow: 0 8px 22px #7952ff45;
+}
+input,
+select {
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+input:focus,
+select:focus {
+  background: #fff;
+  border-color: #a88dff;
+  box-shadow: 0 0 0 4px #7952ff0e;
+}
+tbody tr {
+  transition: background 0.16s;
+}
+.summary-card {
+  animation: arrive 0.35s both;
+}
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -10px 0 20px;
+  animation: arrive 0.2s both;
+}
+.filter-chips > span {
+  font-size: 11px;
+  color: #73839b;
+  margin-right: 5px;
+}
+.filter-chips button {
+  background: #ede7ff;
+  color: #6040c5;
+  border: 0;
+  padding: 7px 10px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.filter-chips b {
+  margin-left: 8px;
+}
+.filter-chips .result-count {
+  margin-left: auto;
+}
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 30px;
+  font-size: 12px;
+  color: #73839b;
+}
+.loading-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7952ff;
+  animation: breathe 1.3s infinite;
+}
+.skeleton-table {
+  padding: 0 24px 24px;
+}
+.skeleton-table > div {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr 1fr;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid #f0f3fa;
+}
+.skeleton-table i {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f3f9 25%, #e7e2f8 50%, #f1f3f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+@media (hover: hover) {
+  .kpi:hover,
+  .summary-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 35px #536a9520;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 6px #7952ff15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .kpi:hover,
+  .summary-card:hover {
+    transform: none;
+  }
+}

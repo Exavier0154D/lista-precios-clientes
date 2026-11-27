@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SmartSelect } from './shared/smart-select';
 import { TarifarioService, MaestroPrecio, CampoPrecio } from './services/tarifario.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, SmartSelect],
   templateUrl: './app.html',
-  styleUrl: './app.css',
+  styleUrls: ['./app.css', './app-motion.css', './app-print.css'],
 })
 export class App implements OnInit {
   readonly t = inject(TarifarioService);
@@ -19,6 +20,40 @@ export class App implements OnInit {
   readonly guardando = signal(false);
   readonly aviso = signal('');
   readonly productoComparado = signal('');
+  readonly preparandoImpresion = signal(false);
+  readonly listaImpresion = computed(() => {
+    const grupos = new Map<
+      string,
+      { vendedor: string; cliente: string; registros: MaestroPrecio[] }
+    >();
+    for (const row of this.filas()) {
+      const key = JSON.stringify([row.vendedor_id, row.cliente_id]);
+      if (!grupos.has(key))
+        grupos.set(key, { vendedor: row.vendedor, cliente: row.cliente, registros: [] });
+      grupos.get(key)!.registros.push(row);
+    }
+    return [...grupos.values()].sort(
+      (a, b) =>
+        a.vendedor.localeCompare(b.vendedor, 'es') || a.cliente.localeCompare(b.cliente, 'es'),
+    );
+  });
+  async imprimir() {
+    if (!this.filas().length || this.t.cargando() || this.preparandoImpresion()) return;
+    this.preparandoImpresion.set(true);
+    try {
+      const logo = new Image();
+      logo.src = 'healthy-drinks-logo.png';
+      await logo.decode();
+      await document.fonts.ready;
+      window.print();
+    } catch {
+      this.aviso.set(
+        'No se pudo cargar el logo para imprimir. Reintenta cuando termine de cargar la página.',
+      );
+    } finally {
+      this.preparandoImpresion.set(false);
+    }
+  }
   borrador: Record<CampoPrecio, number | null> = {
     pvp_sin_iva: null,
     pvp_con_iva: null,
@@ -27,17 +62,17 @@ export class App implements OnInit {
     costo_con_iva: null,
   };
   readonly campos: { key: CampoPrecio; label: string }[] = [
-    { key: 'pvp_sin_iva', label: 'PVP − IVA' },
-    { key: 'pvp_con_iva', label: 'PVP + IVA' },
-    { key: 'descuento_pct', label: 'Descuento %' },
-    { key: 'costo_sin_iva', label: 'Costo − IVA' },
-    { key: 'costo_con_iva', label: 'Costo + IVA' },
+    { key: 'pvp_sin_iva', label: 'PVP SIN IVA' },
+    { key: 'pvp_con_iva', label: 'PVP CON IVA' },
+    { key: 'descuento_pct', label: 'DESCUENTO %' },
+    { key: 'costo_sin_iva', label: 'COSTO' },
+    { key: 'costo_con_iva', label: 'PRECIO' },
   ];
   readonly columnas: { key: keyof MaestroPrecio; label: string }[] = [
     { key: 'vendedor', label: 'Vendedor' },
     { key: 'cliente', label: 'Cliente' },
-    { key: 'cod_barra', label: 'Cód. barra' },
-    { key: 'producto', label: 'Producto' },
+    { key: 'producto', label: 'PRODUCTO' },
+    { key: 'cod_barra', label: 'CODIGO DE BARRAS' },
     ...this.campos,
   ];
   readonly filas = computed(() => {

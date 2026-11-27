@@ -21,3 +21,20 @@ select {
   background: #e9e1ff;
   color: #462d91;
 }
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: white;
+    color: #222;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+}
