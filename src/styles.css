@@ -1,1 +1,23 @@
-/* You can add global styles to this file, and also import other style files */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0b1626;
+  color: #edf3fa;
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font-family: inherit;
+}
+*:focus-visible {
+  outline: 2px solid #b8f56e;
+  outline-offset: 3px;
+}
+::selection {
+  background: #b8f56e;
+  color: #10201a;
+}

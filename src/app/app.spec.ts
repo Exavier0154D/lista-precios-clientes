@@ -1,10 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { Supabase } from './services/supabase';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [{ provide: Supabase, useValue: { client: {
+        auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+        from: () => {
+          const query = { select: () => query, eq: () => query, order: () => query,
+            range: () => query, returns: async () => ({ data: [], error: null }) };
+          return query;
+        }
+      } } }],
     }).compileComponents();
   });
 
@@ -18,6 +27,6 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, lista-precios-clientes');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Maestro Lista de Precios Clientes');
   });
 });

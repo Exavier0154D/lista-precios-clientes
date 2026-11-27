@@ -1,12 +1,133 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TarifarioService, MaestroPrecio, CampoPrecio } from './services/tarifario.service';
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  standalone: true,
+  imports: [FormsModule],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('lista-precios-clientes');
+export class App implements OnInit {
+  readonly t = inject(TarifarioService);
+  readonly vista = signal<'detalle' | 'resumen'>('detalle');
+  readonly orden = signal<{ campo: keyof MaestroPrecio; asc: boolean }>({
+    campo: 'vendedor',
+    asc: true,
+  });
+  readonly editando = signal<string | null>(null);
+  readonly guardando = signal(false);
+  readonly aviso = signal('');
+  readonly productoComparado = signal('');
+  borrador: Record<CampoPrecio, number | null> = {
+    pvp_sin_iva: null,
+    pvp_con_iva: null,
+    descuento_pct: null,
+    costo_sin_iva: null,
+    costo_con_iva: null,
+  };
+  readonly campos: { key: CampoPrecio; label: string }[] = [
+    { key: 'pvp_sin_iva', label: 'PVP − IVA' },
+    { key: 'pvp_con_iva', label: 'PVP + IVA' },
+    { key: 'descuento_pct', label: 'Descuento %' },
+    { key: 'costo_sin_iva', label: 'Costo − IVA' },
+    { key: 'costo_con_iva', label: 'Costo + IVA' },
+  ];
+  readonly columnas: { key: keyof MaestroPrecio; label: string }[] = [
+    { key: 'vendedor', label: 'Vendedor' },
+    { key: 'cliente', label: 'Cliente' },
+    { key: 'cod_barra', label: 'Cód. barra' },
+    { key: 'producto', label: 'Producto' },
+    ...this.campos,
+  ];
+  readonly filas = computed(() => {
+    const { campo, asc } = this.orden();
+    return [...this.t.filtrados()].sort((a, b) => {
+      const x = a[campo],
+        y = b[campo];
+      if (x === null) return y === null ? 0 : 1;
+      if (y === null) return -1;
+      return (
+        (typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : String(x).localeCompare(String(y), 'es')) * (asc ? 1 : -1)
+      );
+    });
+  });
+  readonly productosComparables = computed(() =>
+    [...new Map(this.t.filtrados().map((r) => [r.producto_id, r.producto])).entries()].sort(
+      (a, b) => a[1].localeCompare(b[1]),
+    ),
+  );
+  readonly comparacion = computed(() =>
+    this.t
+      .filtrados()
+      .filter((r) => r.producto_id === this.productoComparado())
+      .sort((a, b) => (a.costo_con_iva ?? Infinity) - (b.costo_con_iva ?? Infinity)),
+  );
+  readonly mejorCosto = computed(
+    () => this.comparacion().find((r) => r.costo_con_iva !== null)?.costo_con_iva ?? null,
+  );
+  readonly mayorDescuento = computed(() => {
+    const values = this.comparacion()
+      .map((r) => r.descuento_pct)
+      .filter((v): v is number => v !== null);
+    return values.length ? Math.max(...values) : null;
+  });
+  ngOnInit() {
+    void this.t.cargar();
+  }
+  ordenar(campo: keyof MaestroPrecio) {
+    this.orden.update((o) => ({ campo, asc: o.campo === campo ? !o.asc : true }));
+  }
+  editar(row: MaestroPrecio) {
+    this.aviso.set('');
+    for (const { key } of this.campos) this.borrador[key] = row[key];
+    this.editando.set(row.id);
+  }
+  async guardar(row: MaestroPrecio) {
+    this.guardando.set(true);
+    this.aviso.set('');
+    try {
+      await this.t.actualizar(row, { ...this.borrador });
+      this.editando.set(null);
+      this.aviso.set('Cambios guardados.');
+    } catch (e) {
+      this.aviso.set(e instanceof Error ? e.message : 'No se pudo guardar.');
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+  dinero(value: number | null) {
+    return value === null
+      ? '—'
+      : new Intl.NumberFormat('es-EC', {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 4,
+        }).format(value);
+  }
+  porcentaje(value: number | null) {
+    return value === null ? '—' : `${value.toLocaleString('es-EC', { maximumFractionDigits: 2 })}%`;
+  }
+  exportar() {
+    const escape = (value: unknown) => {
+      let text = value == null ? '' : String(value);
+      if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const columns = [...this.columnas, { key: 'periodo' as const, label: 'Período' }];
+    const csv =
+      '\ufeff' +
+      [columns.map((c) => c.label), ...this.filas().map((r) => columns.map((c) => r[c.key]))]
+        .map((row) => row.map(escape).join(';'))
+        .join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tarifario-${this.t.filtros().periodo}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
