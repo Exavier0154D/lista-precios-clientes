@@ -3,8 +3,8 @@
 }
 body {
   margin: 0;
-  background: #0b1626;
-  color: #edf3fa;
+  background: #f3f6fb;
+  color: #304361;
   font-family: Inter, 'Segoe UI', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -14,10 +14,10 @@ select {
   font-family: inherit;
 }
 *:focus-visible {
-  outline: 2px solid #b8f56e;
+  outline: 2px solid #7952ff;
   outline-offset: 3px;
 }
 ::selection {
-  background: #b8f56e;
-  color: #10201a;
+  background: #e9e1ff;
+  color: #462d91;
 }
