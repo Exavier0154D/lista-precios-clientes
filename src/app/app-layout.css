@@ -1,0 +1,125 @@
+main {
+  padding-top: 22px;
+}
+.heading {
+  margin-bottom: 20px;
+}
+.heading p:last-child {
+  margin-bottom: 0;
+}
+.kpis {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.kpi {
+  padding: 14px 18px;
+  gap: 5px;
+}
+.kpi > span {
+  min-height: 20px;
+  font-size: 10px;
+}
+.kpi strong {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.kpi small {
+  font-size: 9px;
+}
+.kpi-icon {
+  width: 27px;
+  height: 27px;
+  top: 12px;
+  right: 12px;
+  font-size: 15px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.6fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(
+      200px,
+      1.3fr
+    ) auto;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.selection-actions {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #ece9f5;
+  padding-top: 14px;
+}
+.selection-actions > span {
+  font-size: 11px;
+  color: #73839b;
+}
+.selection-actions .actions {
+  gap: 10px;
+}
+.analysis-panel {
+  margin-bottom: 18px;
+  border: 1px solid #e7eaf4;
+  border-radius: 12px;
+  background: #ffffff90;
+}
+.analysis-panel summary {
+  cursor: pointer;
+  padding: 13px 18px;
+  color: #6941d2;
+  font-size: 12px;
+  font-weight: 600;
+}
+.analysis-panel summary span {
+  color: #8490a6;
+  font-size: 10px;
+  font-weight: 400;
+  margin-left: 12px;
+}
+.analysis-panel .insights {
+  padding: 0 14px 14px;
+  margin: 0;
+  gap: 14px;
+}
+.filter-chips {
+  margin: 0 0 14px;
+}
+@media (max-width: 1200px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters .search {
+    grid-column: 1;
+  }
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 750px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .selection-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .selection-actions .actions {
+    width: 100%;
+  }
+  .selection-actions button {
+    flex: 1;
+  }
+  .analysis-panel summary span {
+    display: block;
+    margin: 6px 0 0;
+  }
+  .kpi strong {
+    font-size: 24px;
+  }
+}

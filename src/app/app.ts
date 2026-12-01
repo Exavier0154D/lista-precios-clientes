@@ -7,7 +7,7 @@ import { TarifarioService, MaestroPrecio, CampoPrecio } from './services/tarifar
   standalone: true,
   imports: [FormsModule, SmartSelect],
   templateUrl: './app.html',
-  styleUrls: ['./app.css', './app-motion.css', './app-print.css'],
+  styleUrls: ['./app.css', './app-motion.css', './app-layout.css', './app-print.css'],
 })
 export class App implements OnInit {
   readonly t = inject(TarifarioService);
@@ -144,25 +144,34 @@ export class App implements OnInit {
         }).format(value);
   }
   porcentaje(value: number | null) {
-    return value === null ? '—' : `${value.toLocaleString('es-EC', { maximumFractionDigits: 2 })}%`;
+    return value === null
+      ? '—'
+      : `${value.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   }
-  exportar() {
-    const escape = (value: unknown) => {
-      let text = value == null ? '' : String(value);
-      if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
-      return '"' + text.replaceAll('"', '""') + '"';
-    };
-    const columns = [...this.columnas, { key: 'periodo' as const, label: 'Período' }];
-    const csv =
-      '\ufeff' +
-      [columns.map((c) => c.label), ...this.filas().map((r) => columns.map((c) => r[c.key]))]
-        .map((row) => row.map(escape).join(';'))
-        .join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tarifario-${this.t.filtros().periodo}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  readonly exportando = signal(false);
+  async exportar() {
+    if (this.exportando() || this.t.cargando() || !this.filas().length) return;
+    const rows = [...this.filas()];
+    const periodo = this.t.filtros().periodo;
+    this.exportando.set(true);
+    try {
+      const { crearExcelTarifario } = await import('./shared/exportar-tarifario');
+      const buffer = await crearExcelTarifario(rows);
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(buffer)], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }),
+      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tarifario-${periodo}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.aviso.set('Excel generado con los registros seleccionados.');
+    } catch {
+      this.aviso.set('No se pudo generar el Excel. Intenta descargarlo nuevamente.');
+    } finally {
+      this.exportando.set(false);
+    }
   }
 }

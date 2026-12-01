@@ -22,32 +22,6 @@
       <h1>Maestro Lista de Precios Clientes</h1>
       <p>Una visión clara de tus precios y condiciones comerciales.</p>
     </div>
-    <div class="actions">
-      <app-smart-select
-        label="Período"
-        [options]="t.periodos()"
-        [value]="t.filtros().periodo"
-        [allowAll]="false"
-        placeholder="Seleccionar"
-        (valueChange)="t.filtrar({ periodo: $event })"
-      /><button class="primary" (click)="exportar()" [disabled]="!filas().length || t.cargando()">
-        ↓ Exportar CSV
-      </button>
-      <button
-        class="print-button"
-        (click)="imprimir()"
-        [disabled]="
-          !filas().length ||
-          t.cargando() ||
-          guardando() ||
-          editando() !== null ||
-          preparandoImpresion()
-        "
-        title="Imprimir los registros guardados de la selección actual"
-      >
-        {{ preparandoImpresion() ? 'Preparando…' : 'Imprimir selección' }}
-      </button>
-    </div>
   </section>
   @if (t.error()) {
     <div class="alert" role="alert">
@@ -94,58 +68,15 @@
       <small>PVP − costo cliente, ambos con IVA</small>
     </article>
   </section>
-  <section class="insights" aria-label="Análisis de la selección">
-    <article class="insight-card">
-      <div class="card-heading">
-        <h2>Condiciones comerciales</h2>
-        <span>Promedio</span>
-      </div>
-      <div class="ring-layout">
-        <div class="ring" [style.--value]="t.kpis().descuento ?? 0">
-          <div>
-            @for (value of [porcentaje(t.kpis().descuento)]; track value) {
-              <strong class="kpi-value">{{ value }}</strong>
-            }
-            <small>Descuento</small>
-          </div>
-        </div>
-        <div class="ring-caption">
-          <span class="legend">Descuento sobre PVP</span>
-          @for (value of [dinero(t.kpis().diferencia)]; track value) {
-            <strong class="kpi-value">{{ value }}</strong>
-          }
-          <p>Diferencia media entre PVP y costo cliente, con IVA.</p>
-        </div>
-      </div>
-    </article>
-    <article class="insight-card distribution">
-      <div class="card-heading">
-        <h2>Distribución por vendedor</h2>
-        <span>{{ t.kpis().registros }} precios</span>
-      </div>
-      <div class="seller-bars">
-        @for (r of t.resumen(); track r.vendedor) {
-          <button
-            class="seller-bar"
-            (click)="t.filtrar({ vendedor: r.vendedor })"
-            [attr.aria-label]="'Filtrar por ' + r.vendedor"
-            title="Ver los precios de este vendedor"
-          >
-            <span>{{ r.vendedor }}</span>
-            <div>
-              <i
-                [style.width.%]="t.kpis().registros ? (r.registros / t.kpis().registros) * 100 : 0"
-              ></i>
-            </div>
-            <b>{{ r.registros }}</b>
-          </button>
-        } @empty {
-          <p>Sin datos para esta selección.</p>
-        }
-      </div>
-    </article>
-  </section>
   <section class="filters" aria-label="Filtros">
+    <app-smart-select
+      label="Período"
+      [options]="t.periodos()"
+      [value]="t.filtros().periodo"
+      [allowAll]="false"
+      placeholder="Seleccionar"
+      (valueChange)="t.filtrar({ periodo: $event })"
+    />
     <app-smart-select
       label="Vendedor"
       [options]="t.vendedores()"
@@ -168,7 +99,89 @@
         (ngModelChange)="t.filtrar({ busqueda: $event })"
     /></label>
     <button (click)="t.limpiar()">Limpiar filtros ↺</button>
+    <div class="selection-actions">
+      <span>{{ filas().length }} registros en la selección</span>
+      <div class="actions">
+        <button
+          class="primary"
+          (click)="exportar()"
+          [disabled]="!filas().length || t.cargando() || exportando() || editando() !== null"
+        >
+          {{ exportando() ? 'Preparando Excel…' : '↓ Descargar XLSX' }}
+        </button>
+        <button
+          class="print-button"
+          (click)="imprimir()"
+          [disabled]="
+            !filas().length ||
+            t.cargando() ||
+            guardando() ||
+            editando() !== null ||
+            preparandoImpresion()
+          "
+          title="Imprimir los registros guardados de la selección actual"
+        >
+          {{ preparandoImpresion() ? 'Preparando…' : 'Imprimir selección' }}
+        </button>
+      </div>
+    </div>
   </section>
+  <details class="analysis-panel">
+    <summary>Ver análisis comercial <span>Descuentos y distribución por vendedor</span></summary>
+    <section class="insights" aria-label="Análisis de la selección">
+      <article class="insight-card">
+        <div class="card-heading">
+          <h2>Condiciones comerciales</h2>
+          <span>Promedio</span>
+        </div>
+        <div class="ring-layout">
+          <div class="ring" [style.--value]="t.kpis().descuento ?? 0">
+            <div>
+              @for (value of [porcentaje(t.kpis().descuento)]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+              }
+              <small>Descuento</small>
+            </div>
+          </div>
+          <div class="ring-caption">
+            <span class="legend">Descuento sobre PVP</span>
+            @for (value of [dinero(t.kpis().diferencia)]; track value) {
+              <strong class="kpi-value">{{ value }}</strong>
+            }
+            <p>Diferencia media entre PVP y costo cliente, con IVA.</p>
+          </div>
+        </div>
+      </article>
+      <article class="insight-card distribution">
+        <div class="card-heading">
+          <h2>Distribución por vendedor</h2>
+          <span>{{ t.kpis().registros }} precios</span>
+        </div>
+        <div class="seller-bars">
+          @for (r of t.resumen(); track r.vendedor) {
+            <button
+              class="seller-bar"
+              (click)="t.filtrar({ vendedor: r.vendedor })"
+              [attr.aria-label]="'Filtrar por ' + r.vendedor"
+              title="Ver los precios de este vendedor"
+            >
+              <span>{{ r.vendedor }}</span>
+              <div>
+                <i
+                  [style.width.%]="
+                    t.kpis().registros ? (r.registros / t.kpis().registros) * 100 : 0
+                  "
+                ></i>
+              </div>
+              <b>{{ r.registros }}</b>
+            </button>
+          } @empty {
+            <p>Sin datos para esta selección.</p>
+          }
+        </div>
+      </article>
+    </section>
+  </details>
   @if (t.filtros().vendedor || t.filtros().cliente || t.filtros().busqueda) {
     <div class="filter-chips" aria-label="Filtros activos">
       <span>Tu selección</span>
