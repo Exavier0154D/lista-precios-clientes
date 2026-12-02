@@ -1,477 +1,849 @@
 <header class="topbar">
-  <a class="brand" href="./" aria-label="Healthy Drinks inicio">
-    <img
-      class="company-logo"
-      src="healthy-drinks-logo.png"
-      alt="Healthy Drinks — Inteligencia comercial"
-      width="2172"
-      height="724"
-      fetchpriority="high"
-    />
-  </a>
-  <div class="brands">Jucy · Prunus · Misore · Sweet & Coffee</div>
-  <span class="status" [class.online]="t.conectado()"
-    >●
-    {{ t.cargando() ? 'Conectando…' : t.conectado() ? 'Supabase conectado' : 'Sin conexión' }}</span
-  >
+    <a class="brand" href="./" aria-label="Healthy Drinks inicio">
+        <img
+            class="company-logo"
+            src="healthy-drinks-logo.png"
+            alt="Healthy Drinks — Inteligencia comercial"
+            width="2172"
+            height="724"
+            fetchpriority="high"
+        />
+    </a>
+    <div class="brands">Jucy · Prunus · Misore · Sweet & Coffee</div>
+    <span class="status" [class.online]="t.conectado()"
+        >●
+        {{
+            t.cargando() ? 'Conectando…' : t.conectado() ? 'Supabase conectado' : 'Sin conexión'
+        }}</span
+    >
 </header>
+<div class="app-shell">
+    <aside class="sidebar" aria-label="Secciones del sistema">
+        <span class="sidebar-title">MENÚ</span>
+        <nav aria-label="Navegación principal">
+            <button type="button" [class.active]="seccion() === 'tarifario'"
+                [attr.aria-current]="seccion() === 'tarifario' ? 'page' : null"
+                (click)="seccion.set('tarifario')">Lista de precios</button>
+            <button type="button" [class.active]="seccion() === 'simulador'"
+                [attr.aria-current]="seccion() === 'simulador' ? 'page' : null"
+                (click)="seccion.set('simulador')">Simulador de rentabilidad</button>
+        </nav>
+    </aside>
+@if (seccion() === 'tarifario') {
 <main>
-  <section class="heading">
-    <div>
-      <p class="eyebrow">GESTIÓN COMERCIAL / TARIFARIO</p>
-      <h1>Maestro Lista de Precios Clientes</h1>
-      <p>Una visión clara de tus precios y condiciones comerciales.</p>
-    </div>
-  </section>
-  @if (t.error()) {
-    <div class="alert" role="alert">
-      {{ t.error() }} <button (click)="t.cargar()">Reintentar</button>
-      @if (t.registros().length) {
-        <span>Se muestran los últimos datos cargados.</span>
-      }
-    </div>
-  }
-  <section class="kpis" aria-label="Indicadores del tarifario">
-    <article class="kpi accent">
-      <i class="kpi-icon" aria-hidden="true">▤</i> <span>Registros de precios</span>
-      @for (value of [t.kpis().registros]; track value) {
-        <strong class="kpi-value">{{ value }}</strong>
-      }
-      <small>Combinaciones cliente / producto</small>
-    </article>
-    <article class="kpi">
-      <i class="kpi-icon" aria-hidden="true">♧</i> <span>Clientes activos</span>
-      @for (value of [t.kpis().clientes]; track value) {
-        <strong class="kpi-value">{{ value }}</strong>
-      }
-      <small>En la selección actual</small>
-    </article>
-    <article class="kpi">
-      <i class="kpi-icon" aria-hidden="true">◇</i> <span>Productos distintos</span>
-      @for (value of [t.kpis().productos]; track value) {
-        <strong class="kpi-value">{{ value }}</strong>
-      }
-      <small>SKUs del catálogo</small>
-    </article>
-    <article class="kpi">
-      <i class="kpi-icon" aria-hidden="true">%</i> <span>Descuento promedio</span>
-      @for (value of [porcentaje(t.kpis().descuento)]; track value) {
-        <strong class="kpi-value">{{ value }}</strong>
-      }
-      <small>Promedio de valores disponibles</small>
-    </article>
-    <article class="kpi">
-      <i class="kpi-icon" aria-hidden="true">$</i> <span>Diferencia promedio</span>
-      @for (value of [dinero(t.kpis().diferencia)]; track value) {
-        <strong class="kpi-value">{{ value }}</strong>
-      }
-      <small>PVP − costo cliente, ambos con IVA</small>
-    </article>
-  </section>
-  <section class="filters" aria-label="Filtros">
-    <app-smart-select
-      label="Período"
-      [options]="t.periodos()"
-      [value]="t.filtros().periodo"
-      [allowAll]="false"
-      placeholder="Seleccionar"
-      (valueChange)="t.filtrar({ periodo: $event })"
-    />
-    <app-smart-select
-      label="Vendedor"
-      [options]="t.vendedores()"
-      [value]="t.filtros().vendedor"
-      placeholder="Todos los vendedores"
-      (valueChange)="t.filtrar({ vendedor: $event })"
-    />
-    <app-smart-select
-      label="Cliente"
-      [options]="t.clientes()"
-      [value]="t.filtros().cliente"
-      placeholder="Todos los clientes"
-      (valueChange)="t.filtrar({ cliente: $event })"
-    />
-    <label class="search"
-      >Buscar producto o código<input
-        type="search"
-        placeholder="Ej. Agua de coco o 786…"
-        [ngModel]="t.filtros().busqueda"
-        (ngModelChange)="t.filtrar({ busqueda: $event })"
-    /></label>
-    <button (click)="t.limpiar()">Limpiar filtros ↺</button>
-    <div class="selection-actions">
-      <span>{{ filas().length }} registros en la selección</span>
-      <div class="actions">
-        <button
-          class="primary"
-          (click)="exportar()"
-          [disabled]="!filas().length || t.cargando() || exportando() || editando() !== null"
-        >
-          {{ exportando() ? 'Preparando Excel…' : '↓ Descargar XLSX' }}
-        </button>
-        <button
-          class="print-button"
-          (click)="imprimir()"
-          [disabled]="
-            !filas().length ||
-            t.cargando() ||
-            guardando() ||
-            editando() !== null ||
-            preparandoImpresion()
-          "
-          title="Imprimir los registros guardados de la selección actual"
-        >
-          {{ preparandoImpresion() ? 'Preparando…' : 'Imprimir selección' }}
-        </button>
-      </div>
-    </div>
-  </section>
-  <details class="analysis-panel">
-    <summary>Ver análisis comercial <span>Descuentos y distribución por vendedor</span></summary>
-    <section class="insights" aria-label="Análisis de la selección">
-      <article class="insight-card">
-        <div class="card-heading">
-          <h2>Condiciones comerciales</h2>
-          <span>Promedio</span>
+    <section class="heading">
+        <div>
+            <p class="eyebrow">GESTIÓN COMERCIAL / TARIFARIO</p>
+            <h1>Maestro Lista de Precios Clientes</h1>
+            <p>Una visión clara de tus precios y condiciones comerciales.</p>
         </div>
-        <div class="ring-layout">
-          <div class="ring" [style.--value]="t.kpis().descuento ?? 0">
-            <div>
-              @for (value of [porcentaje(t.kpis().descuento)]; track value) {
-                <strong class="kpi-value">{{ value }}</strong>
-              }
-              <small>Descuento</small>
-            </div>
-          </div>
-          <div class="ring-caption">
-            <span class="legend">Descuento sobre PVP</span>
-            @for (value of [dinero(t.kpis().diferencia)]; track value) {
-              <strong class="kpi-value">{{ value }}</strong>
-            }
-            <p>Diferencia media entre PVP y costo cliente, con IVA.</p>
-          </div>
-        </div>
-      </article>
-      <article class="insight-card distribution">
-        <div class="card-heading">
-          <h2>Distribución por vendedor</h2>
-          <span>{{ t.kpis().registros }} precios</span>
-        </div>
-        <div class="seller-bars">
-          @for (r of t.resumen(); track r.vendedor) {
-            <button
-              class="seller-bar"
-              (click)="t.filtrar({ vendedor: r.vendedor })"
-              [attr.aria-label]="'Filtrar por ' + r.vendedor"
-              title="Ver los precios de este vendedor"
-            >
-              <span>{{ r.vendedor }}</span>
-              <div>
-                <i
-                  [style.width.%]="
-                    t.kpis().registros ? (r.registros / t.kpis().registros) * 100 : 0
-                  "
-                ></i>
-              </div>
-              <b>{{ r.registros }}</b>
-            </button>
-          } @empty {
-            <p>Sin datos para esta selección.</p>
-          }
-        </div>
-      </article>
     </section>
-  </details>
-  @if (t.filtros().vendedor || t.filtros().cliente || t.filtros().busqueda) {
-    <div class="filter-chips" aria-label="Filtros activos">
-      <span>Tu selección</span>
-      @if (t.filtros().vendedor) {
-        <button (click)="t.filtrar({ vendedor: '' })" aria-label="Quitar filtro de vendedor">
-          {{ t.filtros().vendedor }} <b aria-hidden="true">×</b>
-        </button>
-      }
-      @if (t.filtros().cliente) {
-        <button (click)="t.filtrar({ cliente: '' })" aria-label="Quitar filtro de cliente">
-          {{ t.filtros().cliente }} <b aria-hidden="true">×</b>
-        </button>
-      }
-      @if (t.filtros().busqueda) {
-        <button (click)="t.filtrar({ busqueda: '' })" aria-label="Quitar búsqueda">
-          “{{ t.filtros().busqueda }}” <b aria-hidden="true">×</b>
-        </button>
-      }
-      <span class="result-count" role="status">{{ filas().length }} resultados</span>
-    </div>
-  }
-  <section class="workspace" [attr.aria-busy]="t.cargando()">
-    <div class="toolbar">
-      <nav aria-label="Vistas">
-        <button
-          [class.selected]="vista() === 'detalle'"
-          [attr.aria-pressed]="vista() === 'detalle'"
-          (click)="vista.set('detalle')"
-        >
-          Tabla maestro</button
-        ><button
-          [class.selected]="vista() === 'resumen'"
-          [attr.aria-pressed]="vista() === 'resumen'"
-          (click)="vista.set('resumen')"
-        >
-          Resumen y comparativa
-        </button>
-      </nav>
-      <span class="mode">{{
-        t.autenticado() ? 'Edición habilitada' : 'Solo lectura · sesión anónima'
-      }}</span>
-    </div>
-    @if (aviso()) {
-      <p class="notice" role="status">{{ aviso() }}</p>
+    @if (t.error()) {
+        <div class="alert" role="alert">
+            {{ t.error() }} <button (click)="t.cargar()">Reintentar</button>
+            @if (t.registros().length) {
+                <span>Se muestran los últimos datos cargados.</span>
+            }
+        </div>
     }
-    @if (t.cargando()) {
-      <div class="loading-state" role="status">
-        <span class="loading-dot"></span> Preparando tu tarifario…
-      </div>
-      <div class="skeleton-table" aria-hidden="true">
-        @for (row of [1, 2, 3, 4, 5]; track row) {
-          <div><i></i><i></i><i></i><i></i></div>
-        }
-      </div>
-    } @else if (!filas().length) {
-      <div class="empty">
-        <h2>No hay registros para mostrar</h2>
-        <p>Cambia los filtros o actualiza los datos.</p>
-        <button (click)="t.cargar()">Actualizar</button>
-      </div>
-    } @else if (vista() === 'detalle') {
-      <div class="table-scroll" tabindex="0" aria-label="Tabla de precios desplazable">
-        <table>
-          <thead>
-            <tr>
-              @for (col of columnas; track col.key) {
-                <th
-                  [attr.aria-sort]="
-                    orden().campo === col.key ? (orden().asc ? 'ascending' : 'descending') : 'none'
-                  "
-                >
-                  <button (click)="ordenar(col.key)">
-                    {{ col.label }}
-                    {{ orden().campo === col.key ? (orden().asc ? '↑' : '↓') : '↕' }}
-                  </button>
-                </th>
-              }
-              @if (t.autenticado()) {
-                <th>Acciones</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of filas(); track r.id) {
-              <tr>
-                <td class="seller">{{ r.vendedor }}</td>
-                <td class="client">{{ r.cliente }}</td>
-                <td class="product">{{ r.producto }}</td>
-                <td class="barcode">
-                  @if (r.cod_barra) {
-                    {{ r.cod_barra }}
-                  } @else {
-                    <span class="badge muted">Sin código</span>
-                  }
-                </td>
-                @for (f of campos; track f.key) {
-                  <td class="number">
-                    @if (editando() === r.id && t.autenticado()) {
-                      <input
-                        type="number"
-                        [attr.aria-label]="f.label + ' · ' + r.producto"
-                        [(ngModel)]="borrador[f.key]"
-                        min="0"
-                        [max]="f.key === 'descuento_pct' ? 100 : 999999.9999"
-                        [step]="f.key === 'descuento_pct' ? 0.01 : 0.0001"
-                        [disabled]="guardando()"
-                      />
-                    } @else if (f.key === 'descuento_pct') {
-                      <span class="discount" [class.high]="(r.descuento_pct ?? 0) >= 30"
-                        >{{ porcentaje(r.descuento_pct)
-                        }}<span class="meter"><i [style.width.%]="r.descuento_pct ?? 0"></i></span
-                      ></span>
-                    } @else {
-                      {{ dinero(r[f.key]) }}
-                    }
-                  </td>
-                }
+    <section class="kpis" aria-label="Indicadores del tarifario">
+        <article class="kpi accent">
+            <i class="kpi-icon" aria-hidden="true">▤</i> <span>Registros de precios</span>
+            @for (value of [t.kpis().registros]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+            }
+            <small>Combinaciones cliente / producto</small>
+        </article>
+        <article class="kpi">
+            <i class="kpi-icon" aria-hidden="true">♧</i> <span>Clientes activos</span>
+            @for (value of [t.kpis().clientes]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+            }
+            <small>En la selección actual</small>
+        </article>
+        <article class="kpi">
+            <i class="kpi-icon" aria-hidden="true">◇</i> <span>Productos distintos</span>
+            @for (value of [t.kpis().productos]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+            }
+            <small>SKUs del catálogo</small>
+        </article>
+        <article class="kpi">
+            <i class="kpi-icon" aria-hidden="true">%</i> <span>Descuento promedio</span>
+            @for (value of [porcentaje(t.kpis().descuento)]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+            }
+            <small>Promedio de valores disponibles</small>
+        </article>
+        <article class="kpi">
+            <i class="kpi-icon" aria-hidden="true">$</i> <span>Diferencia promedio</span>
+            @for (value of [dinero(t.kpis().diferencia)]; track value) {
+                <strong class="kpi-value">{{ value }}</strong>
+            }
+            <small>PVP − costo cliente, ambos con IVA</small>
+        </article>
+    </section>
+    <section class="filters" aria-label="Filtros">
+        <app-smart-select
+            label="Período"
+            [options]="t.periodos()"
+            [value]="t.filtros().periodo"
+            [allowAll]="false"
+            placeholder="Seleccionar"
+            (valueChange)="t.filtrar({ periodo: $event })"
+        />
+        <app-smart-select
+            label="Vendedor"
+            [options]="t.vendedores()"
+            [value]="t.filtros().vendedor"
+            placeholder="Todos los vendedores"
+            (valueChange)="t.filtrar({ vendedor: $event })"
+        />
+        <app-smart-select
+            label="Cliente"
+            [options]="t.clientes()"
+            [value]="t.filtros().cliente"
+            placeholder="Todos los clientes"
+            (valueChange)="t.filtrar({ cliente: $event })"
+        />
+        <label class="search"
+            >Buscar producto o código<input
+                type="search"
+                placeholder="Ej. Agua de coco o 786…"
+                [ngModel]="t.filtros().busqueda"
+                (ngModelChange)="t.filtrar({ busqueda: $event })"
+        /></label>
+        <button (click)="t.limpiar()">Limpiar filtros ↺</button>
+        <div class="selection-actions">
+            <span>{{ filas().length }} registros en la selección</span>
+            <div class="actions">
                 @if (t.autenticado()) {
-                  <td>
-                    @if (editando() === r.id) {
-                      <div class="row-actions">
-                        <button (click)="guardar(r)" [disabled]="guardando()">
-                          {{ guardando() ? 'Guardando…' : 'Guardar' }}</button><button
-                          (click)="editando.set(null)"
-                          [disabled]="guardando()"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    } @else {
-                      <button (click)="editar(r)" [disabled]="guardando() || editando() !== null">
-                        Editar
-                      </button>
-                    }
-                  </td>
+                    <button
+                        (click)="abrirNuevo()"
+                        [disabled]="t.cargando() || guardando() || creando() || editando() !== null"
+                    >
+                        Añadir ítem
+                    </button>
                 }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <div class="summary-grid">
-        @for (r of t.resumen(); track r.vendedor) {
-          <article class="summary-card">
-            <span class="eyebrow">VENDEDOR</span>
-            <h2>{{ r.vendedor }}</h2>
-            <div class="summary-stats">
-              <div>
-                <strong>{{ r.clientes }}</strong><small>clientes</small>
-              </div>
-              <div>
-                <strong>{{ r.productos }}</strong><small>SKUs · {{ r.registros }} precios</small>
-              </div>
-              <div>
-                <strong>{{ porcentaje(r.descuento) }}</strong><small>descuento medio</small>
-              </div>
+                <button
+                    class="primary"
+                    (click)="exportar()"
+                    [disabled]="
+                        !filas().length || t.cargando() || exportando() || editando() !== null
+                    "
+                >
+                    {{ exportando() ? 'Preparando Excel…' : '↓ Descargar XLSX' }}
+                </button>
+                <button
+                    class="print-button"
+                    (click)="imprimir()"
+                    [disabled]="
+                        !filas().length ||
+                        t.cargando() ||
+                        guardando() ||
+                        editando() !== null ||
+                        preparandoImpresion()
+                    "
+                    title="Imprimir los registros guardados de la selección actual"
+                >
+                    {{ preparandoImpresion() ? 'Preparando…' : 'Imprimir selección' }}
+                </button>
             </div>
-            <p>
-              Costo con IVA: <b>{{ dinero(r.minimo) }} — {{ dinero(r.maximo) }}</b>
-            </p>
-          </article>
-        }
-      </div>
-      <div class="comparison">
-        <h2>Un producto, distintas condiciones</h2>
-        <p>Compara clientes dentro de los filtros actuales. Ordenado por menor costo con IVA.</p>
-        <label
-          >Producto a comparar<select
-            [ngModel]="productoComparado()"
-            (ngModelChange)="productoComparado.set($event)"
-          >
-            <option value="">Selecciona un producto</option>
-            @for (p of productosComparables(); track p[0]) {
-              <option [value]="p[0]">{{ p[1] }}</option>
+        </div>
+    </section>
+    <details class="analysis-panel">
+        <summary>
+            Ver análisis comercial <span>Descuentos y distribución por vendedor</span>
+        </summary>
+        <section class="insights" aria-label="Análisis de la selección">
+            <article class="insight-card">
+                <div class="card-heading">
+                    <h2>Condiciones comerciales</h2>
+                    <span>Promedio</span>
+                </div>
+                <div class="ring-layout">
+                    <div class="ring" [style.--value]="t.kpis().descuento ?? 0">
+                        <div>
+                            @for (value of [porcentaje(t.kpis().descuento)]; track value) {
+                                <strong class="kpi-value">{{ value }}</strong>
+                            }
+                            <small>Descuento</small>
+                        </div>
+                    </div>
+                    <div class="ring-caption">
+                        <span class="legend">Descuento sobre PVP</span>
+                        @for (value of [dinero(t.kpis().diferencia)]; track value) {
+                            <strong class="kpi-value">{{ value }}</strong>
+                        }
+                        <p>Diferencia media entre PVP y costo cliente, con IVA.</p>
+                    </div>
+                </div>
+            </article>
+            <article class="insight-card distribution">
+                <div class="card-heading">
+                    <h2>Distribución por vendedor</h2>
+                    <span>{{ t.kpis().registros }} precios</span>
+                </div>
+                <div class="seller-bars">
+                    @for (r of t.resumen(); track r.vendedor) {
+                        <button
+                            class="seller-bar"
+                            (click)="t.filtrar({ vendedor: r.vendedor })"
+                            [attr.aria-label]="'Filtrar por ' + r.vendedor"
+                            title="Ver los precios de este vendedor"
+                        >
+                            <span>{{ r.vendedor }}</span>
+                            <div>
+                                <i
+                                    [style.width.%]="
+                                        t.kpis().registros
+                                            ? (r.registros / t.kpis().registros) * 100
+                                            : 0
+                                    "
+                                ></i>
+                            </div>
+                            <b>{{ r.registros }}</b>
+                        </button>
+                    } @empty {
+                        <p>Sin datos para esta selección.</p>
+                    }
+                </div>
+            </article>
+        </section>
+    </details>
+    @if (t.filtros().vendedor || t.filtros().cliente || t.filtros().busqueda) {
+        <div class="filter-chips" aria-label="Filtros activos">
+            <span>Tu selección</span>
+            @if (t.filtros().vendedor) {
+                <button
+                    (click)="t.filtrar({ vendedor: '' })"
+                    aria-label="Quitar filtro de vendedor"
+                >
+                    {{ t.filtros().vendedor }} <b aria-hidden="true">×</b>
+                </button>
             }
-          </select></label
-        >
-        @if (comparacion().length) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cliente</th>
-                  <th>Vendedor</th>
-                  <th>PVP CON IVA</th>
-                  <th>PRECIO</th>
-                  <th>DESCUENTO %</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of comparacion(); track r.id) {
-                  <tr>
-                    <td>{{ r.cliente }}</td>
-                    <td>{{ r.vendedor }}</td>
-                    <td>{{ dinero(r.pvp_con_iva) }}</td>
-                    <td>
-                      {{ dinero(r.costo_con_iva) }}
-                      @if (r.costo_con_iva !== null && r.costo_con_iva === mejorCosto()) {
-                        <span class="badge">Mejor precio</span>
-                      }
-                    </td>
-                    <td>
-                      {{ porcentaje(r.descuento_pct) }}
-                      @if (r.descuento_pct !== null && r.descuento_pct === mayorDescuento()) {
-                        <span class="badge">Mayor descuento</span>
-                      }
-                    </td>
-                  </tr>
+            @if (t.filtros().cliente) {
+                <button (click)="t.filtrar({ cliente: '' })" aria-label="Quitar filtro de cliente">
+                    {{ t.filtros().cliente }} <b aria-hidden="true">×</b>
+                </button>
+            }
+            @if (t.filtros().busqueda) {
+                <button (click)="t.filtrar({ busqueda: '' })" aria-label="Quitar búsqueda">
+                    “{{ t.filtros().busqueda }}” <b aria-hidden="true">×</b>
+                </button>
+            }
+            <span class="result-count" role="status">{{ filas().length }} resultados</span>
+        </div>
+    }
+    <section class="workspace" [attr.aria-busy]="t.cargando()">
+        <div class="toolbar">
+            <nav aria-label="Vistas">
+                <button
+                    [class.selected]="vista() === 'detalle'"
+                    [attr.aria-pressed]="vista() === 'detalle'"
+                    (click)="vista.set('detalle')"
+                >
+                    Tabla maestro</button
+                ><button
+                    [class.selected]="vista() === 'resumen'"
+                    [attr.aria-pressed]="vista() === 'resumen'"
+                    (click)="vista.set('resumen')"
+                >
+                    Resumen y comparativa
+                </button>
+            </nav>
+            <span class="mode">{{
+                t.autenticado() ? 'Edición habilitada' : 'Solo lectura · sesión anónima'
+            }}</span>
+        </div>
+        @if (aviso()) {
+            <p class="notice" role="status">{{ aviso() }}</p>
+        }
+        @if (creando()) {
+            <div class="modal-backdrop">
+                <form
+                    class="price-modal"
+                    (ngSubmit)="guardarNuevo()"
+                    aria-label="Añadir ítem a la lista de precios"
+                >
+                    <h2>Añadir ítem</h2>
+                    <div class="modal-fields">
+                        <label
+                            >VENDEDOR<select
+                                name="vendedor"
+                                [(ngModel)]="nuevo.vendedor_id"
+                                required
+                            >
+                                <option value="">Seleccionar</option>
+                                @for (item of t.vendedoresCatalogo(); track item.id) {
+                                    <option [value]="item.id">{{ item.nombre }}</option>
+                                }
+                            </select></label
+                        >
+                        <label
+                            >CLIENTE<select name="cliente" [(ngModel)]="nuevo.cliente_id" required>
+                                <option value="">Seleccionar</option>
+                                @for (item of t.clientesCatalogo(); track item.id) {
+                                    <option [value]="item.id">{{ item.nombre }}</option>
+                                }
+                            </select></label
+                        >
+                        <label
+                            >PRODUCTO<select
+                                name="producto"
+                                [(ngModel)]="nuevo.producto_id"
+                                required
+                            >
+                                <option value="">Seleccionar</option>
+                                @for (item of t.productosCatalogo(); track item.id) {
+                                    <option [value]="item.id">
+                                        {{ item.nombre }} · {{ item.cod_barra }}
+                                    </option>
+                                }
+                            </select></label
+                        >
+                        <label>CÓDIGO DE BARRAS<input [value]="codigoNuevo()" readonly /></label>
+                        @for (campo of campos; track campo.key) {
+                            <label
+                                >{{ campo.label
+                                }}<input
+                                    type="number"
+                                    [name]="campo.key"
+                                    [(ngModel)]="borrador[campo.key]"
+                                    min="0"
+                                    [max]="campo.key === 'descuento_pct' ? 100 : 999999.9999"
+                                    [step]="campo.key === 'descuento_pct' ? 0.01 : 0.0001"
+                            /></label>
+                        }
+                    </div>
+                    <div class="row-actions">
+                        <button type="button" (click)="creando.set(false)" [disabled]="guardando()">
+                            Cancelar
+                        </button>
+                        <button class="primary" type="submit" [disabled]="guardando()">
+                            {{ guardando() ? 'Guardando…' : 'Crear registro' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+        @if (registroEditando(); as registro) {
+            <div class="modal-backdrop">
+                <form
+                    class="price-modal"
+                    (ngSubmit)="guardar(registro)"
+                    aria-label="Editar ítem de la lista de precios"
+                >
+                    <h2>Editar ítem</h2>
+                    <div class="modal-fields">
+                        <label>VENDEDOR<input [value]="registro.vendedor" readonly /></label>
+                        <label>CLIENTE<input [value]="registro.cliente" readonly /></label>
+                        <label>PRODUCTO<input [value]="registro.producto" readonly /></label>
+                        <label
+                            >CÓDIGO DE BARRAS<input [value]="registro.cod_barra ?? ''" readonly
+                        /></label>
+                        @for (campo of campos; track campo.key) {
+                            <label
+                                >{{ campo.label
+                                }}<input
+                                    type="number"
+                                    [name]="campo.key"
+                                    [(ngModel)]="borrador[campo.key]"
+                                    min="0"
+                                    [max]="campo.key === 'descuento_pct' ? 100 : 999999.9999"
+                                    [step]="campo.key === 'descuento_pct' ? 0.01 : 0.0001"
+                            /></label>
+                        }
+                    </div>
+                    <div class="row-actions">
+                        <button type="button" (click)="editando.set(null)" [disabled]="guardando()">
+                            Cancelar
+                        </button>
+                        <button class="primary" type="submit" [disabled]="guardando()">
+                            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+        @if (t.cargando()) {
+            <div class="loading-state" role="status">
+                <span class="loading-dot"></span> Preparando tu tarifario…
+            </div>
+            <div class="skeleton-table" aria-hidden="true">
+                @for (row of [1, 2, 3, 4, 5]; track row) {
+                    <div><i></i><i></i><i></i><i></i></div>
                 }
-              </tbody>
-            </table>
-          </div>
+            </div>
+        } @else if (!filas().length) {
+            <div class="empty">
+                <h2>No hay registros para mostrar</h2>
+                <p>Cambia los filtros o actualiza los datos.</p>
+                <button (click)="t.cargar()">Actualizar</button>
+            </div>
+        } @else if (vista() === 'detalle') {
+            <div class="table-scroll maestro-scroll" tabindex="0" aria-label="Tabla de precios desplazable">
+                <table>
+                    <thead>
+                        <tr>
+                            @for (col of columnas; track col.key) {
+                                <th
+                                    [attr.aria-sort]="
+                                        orden().campo === col.key
+                                            ? orden().asc
+                                                ? 'ascending'
+                                                : 'descending'
+                                            : 'none'
+                                    "
+                                >
+                                    <button (click)="ordenar(col.key)">
+                                        {{ col.label }}
+                                        {{
+                                            orden().campo === col.key
+                                                ? orden().asc
+                                                    ? '↑'
+                                                    : '↓'
+                                                : '↕'
+                                        }}
+                                    </button>
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (r of filas(); track r.id) {
+                            <tr>
+                                <td class="seller">{{ r.vendedor }}</td>
+                                <td class="client">{{ r.cliente }}</td>
+                                <td class="product">
+                                    {{ r.producto }}
+                                    @if (t.autenticado()) {
+                                        <button
+                                            (click)="editar(r)"
+                                            [disabled]="
+                                                guardando() || editando() !== null || creando()
+                                            "
+                                        >
+                                            Editar
+                                        </button>
+                                    }
+                                </td>
+                                <td class="barcode">
+                                    @if (r.cod_barra) {
+                                        {{ r.cod_barra }}
+                                    } @else {
+                                        <span class="badge muted">Sin código</span>
+                                    }
+                                </td>
+                                @for (f of campos; track f.key) {
+                                    <td class="number">
+                                        @if (f.key === 'descuento_pct') {
+                                            <span
+                                                class="discount"
+                                                [class.high]="(r.descuento_pct ?? 0) >= 30"
+                                                >{{ porcentaje(r.descuento_pct)
+                                                }}<span class="meter"
+                                                    ><i
+                                                        [style.width.%]="r.descuento_pct ?? 0"
+                                                    ></i></span
+                                            ></span>
+                                        } @else {
+                                            {{ dinero(r[f.key]) }}
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         } @else {
-          <p class="empty">Selecciona un producto disponible para comparar sus condiciones.</p>
+            <div class="summary-grid">
+                @for (r of t.resumen(); track r.vendedor) {
+                    <article class="summary-card">
+                        <span class="eyebrow">VENDEDOR</span>
+                        <h2>{{ r.vendedor }}</h2>
+                        <div class="summary-stats">
+                            <div>
+                                <strong>{{ r.clientes }}</strong><small>clientes</small>
+                            </div>
+                            <div>
+                                <strong>{{ r.productos }}</strong><small
+                                    >SKUs · {{ r.registros }} precios</small
+                                >
+                            </div>
+                            <div>
+                                <strong>{{ porcentaje(r.descuento) }}</strong><small
+                                    >descuento medio</small
+                                >
+                            </div>
+                        </div>
+                        <p>
+                            Costo con IVA: <b>{{ dinero(r.minimo) }} — {{ dinero(r.maximo) }}</b>
+                        </p>
+                    </article>
+                }
+            </div>
+            <div class="comparison">
+                <h2>Un producto, distintas condiciones</h2>
+                <p>
+                    Compara clientes dentro de los filtros actuales. Ordenado por menor costo con
+                    IVA.
+                </p>
+                <label
+                    >Producto a comparar<select
+                        [ngModel]="productoComparado()"
+                        (ngModelChange)="productoComparado.set($event)"
+                    >
+                        <option value="">Selecciona un producto</option>
+                        @for (p of productosComparables(); track p[0]) {
+                            <option [value]="p[0]">{{ p[1] }}</option>
+                        }
+                    </select></label
+                >
+                @if (comparacion().length) {
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Vendedor</th>
+                                    <th>PVP CON IVA</th>
+                                    <th>COSTO CLIENTE MAS IVA</th>
+                                    <th>DESCUENTO</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (r of comparacion(); track r.id) {
+                                    <tr>
+                                        <td>{{ r.cliente }}</td>
+                                        <td>{{ r.vendedor }}</td>
+                                        <td>{{ dinero(r.pvp_con_iva) }}</td>
+                                        <td>
+                                            {{ dinero(r.costo_con_iva) }}
+                                            @if (
+                                                r.costo_con_iva !== null &&
+                                                r.costo_con_iva === mejorCosto()
+                                            ) {
+                                                <span class="badge">Mejor precio</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            {{ porcentaje(r.descuento_pct) }}
+                                            @if (
+                                                r.descuento_pct !== null &&
+                                                r.descuento_pct === mayorDescuento()
+                                            ) {
+                                                <span class="badge">Mayor descuento</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                } @else {
+                    <p class="empty">
+                        Selecciona un producto disponible para comparar sus condiciones.
+                    </p>
+                }
+            </div>
         }
-      </div>
-    }
-    <footer>
-      <span>{{ filas().length }} registros · {{ t.filtros().periodo || 'Sin período' }}</span
-      ><span>USD · Los valores ausentes se muestran como —</span
-      ><button (click)="t.cargar()" [disabled]="t.cargando() || guardando() || editando() !== null">
-        ↻ Actualizar datos
-      </button>
-    </footer>
-  </section>
-  <p class="footnote">HEALTHY DRINKS <span>Información comercial · Tarifario de clientes</span></p>
+        <footer>
+            <span>{{ filas().length }} registros · {{ t.filtros().periodo || 'Sin período' }}</span
+            ><span>USD · Los valores ausentes se muestran como —</span
+            ><button
+                (click)="t.cargar()"
+                [disabled]="t.cargando() || guardando() || editando() !== null"
+            >
+                ↻ Actualizar datos
+            </button>
+        </footer>
+    </section>
+    <p class="footnote">
+        HEALTHY DRINKS <span>Información comercial · Tarifario de clientes</span>
+    </p>
 </main>
-<section class="print-document" aria-label="Lista de precios para impresión">
-  <header class="print-heading">
-    <img
-      src="healthy-drinks-logo.png"
-      alt="Healthy Drinks — Inteligencia comercial"
-      width="2172"
-      height="724"
-    />
-    <div>
-      <h1>Lista de precios por cliente</h1>
-      <p>Período: {{ t.filtros().periodo }} · Moneda: USD</p>
-      <p>Vendedor: {{ t.filtros().vendedor || 'Todos los vendedores' }}</p>
-    </div>
-  </header>
-  <p class="print-selection">
-    {{ filas().length }} registros · {{ t.kpis().clientes }} clientes
-    @if (t.filtros().cliente) {
-      · Cliente: {{ t.filtros().cliente }}
-    }
-    @if (t.filtros().busqueda) {
-      · Búsqueda: {{ t.filtros().busqueda }}
-    }
-  </p>
-  @for (grupo of listaImpresion(); track grupo.vendedor + grupo.cliente) {
-    <table class="print-list">
-      <thead>
-        <tr>
-          <th colspan="7" class="print-group">
-            {{ grupo.cliente }}
-            <span>Vendedor: {{ grupo.vendedor }} · {{ grupo.registros.length }} registros</span>
-          </th>
-        </tr>
-        <tr>
-          <th>PRODUCTO</th>
-          <th>CODIGO DE BARRAS</th>
-          <th>PVP SIN IVA</th>
-          <th>PVP CON IVA</th>
-          <th>DESCUENTO %</th>
-          <th>COSTO</th>
-          <th>PRECIO</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of grupo.registros; track row.id) {
-          <tr>
-            <td>{{ row.producto }}</td>
-            <td>{{ row.cod_barra || 'Sin código' }}</td>
-            @for (campo of campos; track campo.key) {
-              <td>
-                {{
-                  campo.key === 'descuento_pct'
-                    ? porcentaje(row[campo.key])
-                    : dinero(row[campo.key])
-                }}
-              </td>
+} @else {
+<main class="simulator-page">
+    <section class="heading">
+        <div>
+            <p class="eyebrow">ANÁLISIS COMERCIAL / SIMULADOR</p>
+            <h1>Simulador de rentabilidad</h1>
+            <p>Explora cómo el precio y la demanda cambian el margen mensual de venta de jugos.</p>
+        </div>
+    </section>
+    <section class="simulator" aria-label="Simulador de rentabilidad">
+        <div class="simulator-heading">
+            <div>
+                <h2>¿Qué precio conviene para vender un jugo?</h2>
+                <p>Parte del ejemplo o elige un producto del tarifario. Ajusta las ventas y costos estimados para comparar resultados.</p>
+            </div>
+            <button class="print-button" (click)="imprimirSimulacion()"
+                [disabled]="!resultadoSimulador() || preparandoImpresion()">
+                Imprimir análisis
+            </button>
+        </div>
+        <div class="simulator-product">
+            <app-smart-select
+                label="Producto y cliente del tarifario"
+                [options]="textosBuscadorSimulador()"
+                [value]="textoRegistroSimulador()"
+                placeholder="Ejemplo de jugo · datos ilustrativos"
+                (valueChange)="seleccionarTextoSimulador($event)"
+            />
+            @if (registroSimulador(); as producto) {
+                <p>Se cargaron el PVP y el costo cliente antes de IVA de <strong>{{ producto.producto }}</strong>.
+                    Las unidades, la respuesta de la demanda y los costos fijos siguen siendo estimaciones editables.</p>
+            } @else {
+                <p>Ejemplo: jugo a $2,50, costo de $1,50 y 200 unidades vendidas al mes.</p>
             }
-          </tr>
+        </div>
+        <div class="simulator-fields">
+            <label>PVP sin IVA por jugo (USD)
+                <input type="number" min="0.01" step="0.01" [ngModel]="datosSimulador().precio"
+                    (ngModelChange)="actualizarSimulador('precio', $event)" />
+            </label>
+            <label>Costo cliente antes de IVA por jugo (USD)
+                <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costoUnitario"
+                    (ngModelChange)="actualizarSimulador('costoUnitario', $event)" />
+            </label>
+            <label>Jugos vendidos al mes al precio actual
+                <input type="number" min="0" step="1" [ngModel]="datosSimulador().unidades"
+                    (ngModelChange)="actualizarSimulador('unidades', $event)" />
+                <input class="sales-range" type="range" min="0" max="1000" step="10"
+                    aria-label="Ajustar jugos vendidos al mes, de 0 a 1000"
+                    [ngModel]="datosSimulador().unidades"
+                    (ngModelChange)="actualizarSimulador('unidades', $event)" />
+            </label>
+            <label>Unidades menos por cada dólar de aumento
+                <input type="number" min="0.01" step="0.01" [ngModel]="datosSimulador().cambioDemanda"
+                    (ngModelChange)="actualizarSimulador('cambioDemanda', $event)" />
+            </label>
+            <label>Costos fijos mensuales (USD)
+                <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costosFijos"
+                    (ngModelChange)="actualizarSimulador('costosFijos', $event)" />
+            </label>
+        </div>
+        @if (resultadoSimulador(); as r) {
+            <div class="simulator-results">
+                <article><span>Punto de equilibrio al precio actual</span><strong>{{ numero(r.equilibrio) }}</strong><small>jugos al mes</small></article>
+                <article><span>Ganancia actual</span><strong>{{ dinero(r.gananciaActual) }}</strong><small>USD al mes</small></article>
+                <article><span>Precio óptimo estimado</span><strong>{{ dinero(r.precioOptimo) }}</strong><small>USD por jugo</small></article>
+                <article><span>Ganancia al precio óptimo</span><strong>{{ dinero(r.gananciaOptima) }}</strong><small>USD al mes</small></article>
+            </div>
+            @if (graficoSimulador(); as g) {
+                <section class="simulator-chart" aria-label="Comparación visual de la simulación">
+                    <div class="chart-heading">
+                        <h3>Ganancia estimada según el precio</h3>
+                        <p>Al cambiar los jugos vendidos, se actualizan la curva y los dos escenarios.</p>
+                    </div>
+                    <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio por jugo en dólares. Eje Y: ganancia mensual en dólares. Curva de ganancia con puntos actual y óptimo.">
+                        @for (marca of g.marcasGanancia; track $index) {
+                            <line class="chart-grid" x1="100" x2="630" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+                            <text class="chart-tick" x="90" [attr.y]="marca.y + 4" text-anchor="end">{{ dinero(marca.valor) }}</text>
+                        }
+                        @for (marca of g.marcasPrecio; track $index) {
+                            <line class="chart-tick-line" [attr.x1]="marca.x" [attr.x2]="marca.x" y1="225" y2="231" />
+                            <text class="chart-tick" [attr.x]="marca.x" y="248" text-anchor="middle">{{ dinero(marca.valor) }}</text>
+                        }
+                        <line class="chart-zero" x1="100" x2="630" [attr.y1]="g.ceroY" [attr.y2]="g.ceroY" />
+                        <line class="chart-axis-line" x1="100" x2="630" y1="225" y2="225" />
+                        <line class="chart-axis-line" x1="100" x2="100" y1="40" y2="225" />
+                        <polyline class="chart-curve" [attr.points]="g.linea" />
+                        <circle class="chart-current" [attr.cx]="g.actual.x" [attr.cy]="g.actual.y" r="6">
+                            <title>Precio actual: {{ dinero(datosSimulador().precio) }} · Ganancia: {{ dinero(r.gananciaActual) }}</title>
+                        </circle>
+                        @if (g.optimo; as punto) {
+                            <circle class="chart-optimal" [attr.cx]="punto.x" [attr.cy]="punto.y" r="6">
+                                <title>Precio óptimo: {{ dinero(r.precioOptimo) }} · Ganancia: {{ dinero(r.gananciaOptima) }}</title>
+                            </circle>
+                        }
+                        <text class="chart-axis-title" x="365" y="288" text-anchor="middle">X · Precio por jugo (USD)</text>
+                        <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Y · Ganancia mensual (USD)</text>
+                    </svg>
+                    <p class="chart-caption">La línea punteada marca ganancia cero. Los puntos muestran el precio actual y el precio óptimo estimado.</p>
+                    <div class="chart-legend"><span class="current">Actual: {{ dinero(r.gananciaActual) }}</span>
+                        @if (r.gananciaOptima !== null) { <span class="optimal">Precio óptimo: {{ dinero(r.gananciaOptima) }}</span> }
+                    </div>
+                    <div class="chart-explanation">
+                        <strong>¿De dónde sale la curva?</strong>
+                        <p>Para cada precio del eje X calculamos los jugos que se venderían:
+                            Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} − {{ numero(datosSimulador().cambioDemanda) }} × (p − {{ dinero(datosSimulador().precio) }})).
+                            Después calculamos la ganancia del eje Y:
+                            G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
+                        <p>Desde {{ dinero(g.precioSinDemanda) }} por jugo la demanda estimada llega a cero; por eso la curva queda plana en
+                            {{ dinero(-datosSimulador().costosFijos) }} si el gráfico llega a ese precio.</p>
+                    </div>
+                    <h3>Jugos vendidos al mes</h3>
+                    <div class="volume-row"><span>Actual: {{ numero(datosSimulador().unidades) }}</span>
+                        <div class="volume-track"><i class="volume-current" [style.width.%]="g.volumenActualPct"></i></div></div>
+                    @if (g.volumenOptimoPct !== null) {
+                        <div class="volume-row"><span>Al precio óptimo: {{ numero(r.unidadesOptimas) }}</span>
+                            <div class="volume-track"><i class="volume-optimal" [style.width.%]="g.volumenOptimoPct"></i></div></div>
+                    }
+                </section>
+            }
+            @if (r.precioOptimo !== null) {
+                <p class="simulator-conclusion">Con el precio de {{ dinero(r.precioOptimo) }} se venderían aproximadamente
+                    {{ numero(r.unidadesOptimas) }} jugos y el margen mensual cambiaría en
+                    <strong>{{ dinero(r.diferencia) }} al mes</strong>.</p>
+            } @else {
+                <p class="simulator-conclusion">Con estos datos no existe un precio con margen positivo y demanda estimada.</p>
+            }
+        } @else {
+            <p class="simulator-conclusion" role="alert">Ingresa valores no negativos, un precio mayor que cero y un cambio de demanda mayor que cero.</p>
         }
-      </tbody>
+        <div class="simulator-explanation">
+            <strong>¿Cómo interviene la derivada?</strong>
+            <p>Primero se calcula la demanda estimada: Q(p) = ventas actuales − cambio de demanda × (p − precio actual).
+                Luego, la ganancia: G(p) = (p − costo unitario) × Q(p) − costos fijos.
+                La derivada de G indica cuánto cambia la ganancia al mover el precio; cuando vale cero se encuentra el máximo de este modelo.</p>
+        </div>
+        <p class="simulator-note">Modelo ilustrativo en USD, sin IVA, con demanda lineal y costo unitario constante. Al elegir un producto se estima el margen entre PVP y costo cliente; no representa la utilidad del fabricante. Los datos no se guardan ni modifican el tarifario.</p>
+    </section>
+</main>
+}
+</div>
+@if (tipoImpresion() === 'simulador') {
+<section class="print-document print-simulator" aria-label="Análisis de rentabilidad para impresión">
+    <header class="print-heading">
+        <img src="healthy-drinks-logo.png" alt="Healthy Drinks" width="2172" height="724" />
+        <div><h1>Simulación de venta de jugos</h1><p>Importes en USD, antes de IVA · Valores mensuales</p></div>
+    </header>
+    @if (registroSimulador(); as producto) {
+        <p>Producto: {{ producto.producto }} · Cliente: {{ producto.cliente }} · Período: {{ producto.periodo }}</p>
+    } @else {
+        <p>Ejemplo ilustrativo de venta de jugos</p>
+    }
+    <h2>Datos del escenario</h2>
+    <table class="print-list">
+        <tbody>
+            <tr><th>PVP sin IVA por jugo</th><td>{{ dinero(datosSimulador().precio) }}</td></tr>
+            <tr><th>Costo cliente antes de IVA por jugo</th><td>{{ dinero(datosSimulador().costoUnitario) }}</td></tr>
+            <tr><th>Ventas actuales</th><td>{{ numero(datosSimulador().unidades) }} jugos/mes</td></tr>
+            <tr><th>Cambio de demanda</th><td>{{ numero(datosSimulador().cambioDemanda) }} unidades menos por cada dólar de aumento</td></tr>
+            <tr><th>Costos fijos</th><td>{{ dinero(datosSimulador().costosFijos) }}/mes</td></tr>
+        </tbody>
     </table>
-  }
-  <p class="print-note">
-    Los valores ausentes se muestran como —. Los precios se presentan según los registros guardados.
-  </p>
+    @if (resultadoSimulador(); as r) {
+        <h2>Resultados</h2>
+        <table class="print-list">
+            <tbody>
+                <tr><th>Punto de equilibrio al precio actual</th><td>{{ numero(r.equilibrio) }} jugos/mes</td></tr>
+                <tr><th>Ganancia actual</th><td>{{ dinero(r.gananciaActual) }}/mes</td></tr>
+                <tr><th>Precio óptimo estimado</th><td>{{ dinero(r.precioOptimo) }}</td></tr>
+                <tr><th>Ventas al precio óptimo</th><td>{{ numero(r.unidadesOptimas) }} jugos/mes</td></tr>
+                <tr><th>Ganancia al precio óptimo</th><td>{{ dinero(r.gananciaOptima) }}/mes</td></tr>
+                <tr><th>Cambio de ganancia</th><td>{{ dinero(r.diferencia) }}/mes</td></tr>
+            </tbody>
+        </table>
+        @if (graficoSimulador(); as g) {
+            <div class="print-chart">
+                <h2>Comparación visual</h2>
+                <p>Ganancia según el precio del jugo · Actual: {{ dinero(r.gananciaActual) }} · Precio óptimo: {{ dinero(r.gananciaOptima) }}</p>
+                <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio por jugo. Eje Y: ganancia mensual.">
+                    @for (marca of g.marcasGanancia; track $index) {
+                        <line class="chart-grid" x1="100" x2="630" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+                        <text class="chart-tick" x="90" [attr.y]="marca.y + 4" text-anchor="end">{{ dinero(marca.valor) }}</text>
+                    }
+                    @for (marca of g.marcasPrecio; track $index) {
+                        <line class="chart-tick-line" [attr.x1]="marca.x" [attr.x2]="marca.x" y1="225" y2="231" />
+                        <text class="chart-tick" [attr.x]="marca.x" y="248" text-anchor="middle">{{ dinero(marca.valor) }}</text>
+                    }
+                    <line class="chart-zero" x1="100" x2="630" [attr.y1]="g.ceroY" [attr.y2]="g.ceroY" />
+                    <line class="chart-axis-line" x1="100" x2="630" y1="225" y2="225" />
+                    <line class="chart-axis-line" x1="100" x2="100" y1="40" y2="225" />
+                    <polyline class="chart-curve" [attr.points]="g.linea" />
+                    <circle class="chart-current" [attr.cx]="g.actual.x" [attr.cy]="g.actual.y" r="6" />
+                    @if (g.optimo; as punto) {
+                        <circle class="chart-optimal" [attr.cx]="punto.x" [attr.cy]="punto.y" r="6" />
+                    }
+                    <text class="chart-axis-title" x="365" y="288" text-anchor="middle">X · Precio por jugo (USD)</text>
+                    <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Y · Ganancia mensual (USD)</text>
+                </svg>
+                <p>Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} − {{ numero(datosSimulador().cambioDemanda) }} × (p − {{ dinero(datosSimulador().precio) }})); G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
+                <p>Si el precio llega a {{ dinero(g.precioSinDemanda) }}, la demanda estimada es cero y la ganancia queda en {{ dinero(-datosSimulador().costosFijos) }}.</p>
+            </div>
+        }
+    }
+    <p>Q(p) = ventas actuales − cambio de demanda × (p − precio actual). G(p) = (p − costo unitario) × Q(p) − costos fijos. La derivada de G permite hallar el precio donde su pendiente es cero.</p>
+    <p class="print-note">Modelo ilustrativo, sin IVA, con demanda lineal. Al elegir un producto se estima el margen entre PVP y costo cliente; no representa la utilidad del fabricante. No modifica los precios guardados.</p>
 </section>
+} @else {
+<section class="print-document" aria-label="Lista de precios para impresión">
+    <header class="print-heading">
+        <img
+            src="healthy-drinks-logo.png"
+            alt="Healthy Drinks — Inteligencia comercial"
+            width="2172"
+            height="724"
+        />
+        <div>
+            <h1>Lista de precios por cliente</h1>
+            <p>Período: {{ t.filtros().periodo }} · Moneda: USD</p>
+            <p>Vendedor: {{ t.filtros().vendedor || 'Todos los vendedores' }}</p>
+        </div>
+    </header>
+    <p class="print-selection">
+        {{ filas().length }} registros · {{ t.kpis().clientes }} clientes
+        @if (t.filtros().cliente) {
+            · Cliente: {{ t.filtros().cliente }}
+        }
+        @if (t.filtros().busqueda) {
+            · Búsqueda: {{ t.filtros().busqueda }}
+        }
+    </p>
+    @for (grupo of listaImpresion(); track grupo.vendedor + grupo.cliente) {
+        <table class="print-list">
+            <thead>
+                <tr>
+                    <th colspan="11" class="print-group">
+                        {{ grupo.cliente }}
+                        <span
+                            >Vendedor: {{ grupo.vendedor }} ·
+                            {{ grupo.registros.length }} registros</span
+                        >
+                    </th>
+                </tr>
+                <tr>
+                    <th>VENDEDOR</th>
+                    <th>CLIENTE</th>
+                    <th>PRODUCTO</th>
+                    <th>CÓDIGO DE BARRAS</th>
+                    <th>PVP SIN IVA</th>
+                    <th>PVP CON IVA</th>
+                    <th>DESCUENTO</th>
+                    <th>COSTO CLIENTE ANTES DE IVA</th>
+                    <th>COSTO CLIENTE MAS IVA</th>
+                    <th>PRECIO AFILIADO ANTES DE IVA</th>
+                    <th>PRECIO AFILIADO MAS IVA</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (row of grupo.registros; track row.id) {
+                    <tr>
+                        <td>{{ row.vendedor }}</td>
+                        <td>{{ row.cliente }}</td>
+                        <td>{{ row.producto }}</td>
+                        <td>{{ row.cod_barra || 'Sin código' }}</td>
+                        @for (campo of campos; track campo.key) {
+                            <td>
+                                {{
+                                    campo.key === 'descuento_pct'
+                                        ? porcentaje(row[campo.key])
+                                        : dinero(row[campo.key])
+                                }}
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="print-note">
+        Los valores ausentes se muestran como —. Los precios se presentan según los registros
+        guardados.
+    </p>
+</section>
+}

@@ -1,116 +1,116 @@
 .print-document {
-  display: none;
+    display: none;
 }
 .actions {
-  flex-wrap: wrap;
+    flex-wrap: wrap;
 }
 .print-button {
-  min-height: 42px;
-  color: #6941d2;
-  border-color: #cfc0fa;
-  background: #f5f1ff;
+    min-height: 42px;
+    color: #6941d2;
+    border-color: #cfc0fa;
+    background: #f5f1ff;
 }
 @media print {
-  :host {
-    display: block;
-    padding: 0 !important;
-    margin: 0;
-    min-height: 0;
-    background: white !important;
-    color: #222;
-  }
-  .topbar,
-  main {
-    display: none !important;
-  }
-  .print-document {
-    display: block;
-    font:
-      10pt Arial,
-      sans-serif;
-    color: #222;
-  }
-  .print-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-bottom: 2px solid #674098;
-    padding-bottom: 8px;
-    margin-bottom: 12px;
-  }
-  .print-heading img {
-    width: 60mm;
-    height: auto;
-  }
-  .print-heading h1 {
-    font-size: 14pt;
-    letter-spacing: 0;
-    margin: 0 0 8px;
-  }
-  .print-heading p,
-  .print-selection,
-  .print-note {
-    font-size: 9pt;
-    color: #444;
-    margin: 5px 0;
-  }
-  .print-selection {
-    margin-bottom: 14px;
-  }
-  .print-list {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: auto;
-    font-size: 8pt;
-    margin: 0 0 18px;
-  }
-  .print-list thead {
-    display: table-header-group;
-  }
-  .print-list tr {
-    break-inside: avoid;
-  }
-  .print-list th,
-  .print-list td {
-    position: static;
-    border: 1px solid #bbb;
-    padding: 5px 4px;
-    background: white;
-    color: #222;
-    white-space: normal;
-    overflow-wrap: normal;
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .print-list th {
-    font-size: 8pt;
-    font-weight: 700;
-  }
-  .print-list thead tr:last-child th:first-child {
-    width: 27%;
-  }
-  .print-list thead tr:last-child th:nth-child(2) {
-    width: 17%;
-  }
-  .print-list td:nth-child(n + 3) {
-    white-space: nowrap;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .print-list .print-group {
-    font-size: 11pt;
-    padding: 10px 7px;
-    border-bottom: 2px solid #674098;
-  }
-  .print-group span {
-    display: block;
-    margin-top: 4px;
-    font-size: 9pt;
-    font-weight: 400;
-  }
-  .print-note {
-    border-top: 1px solid #bbb;
-    padding-top: 8px;
-  }
+    :host {
+        display: block;
+        padding: 0 !important;
+        margin: 0;
+        min-height: 0;
+        background: white !important;
+        color: #222;
+    }
+    .topbar,
+    main {
+        display: none !important;
+    }
+    .print-document {
+        display: block;
+        font:
+            10pt Arial,
+            sans-serif;
+        color: #222;
+    }
+    .print-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 2px solid #674098;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+    }
+    .print-heading img {
+        width: 60mm;
+        height: auto;
+    }
+    .print-heading h1 {
+        font-size: 14pt;
+        letter-spacing: 0;
+        margin: 0 0 8px;
+    }
+    .print-heading p,
+    .print-selection,
+    .print-note {
+        font-size: 9pt;
+        color: #444;
+        margin: 5px 0;
+    }
+    .print-selection {
+        margin-bottom: 14px;
+    }
+    .print-list {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        font-size: 8pt;
+        margin: 0 0 18px;
+    }
+    .print-list thead {
+        display: table-header-group;
+    }
+    .print-list tr {
+        break-inside: avoid;
+    }
+    .print-list th,
+    .print-list td {
+        position: static;
+        border: 1px solid #bbb;
+        padding: 5px 4px;
+        background: white;
+        color: #222;
+        white-space: normal;
+        overflow-wrap: normal;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+    .print-list th {
+        font-size: 8pt;
+        font-weight: 700;
+    }
+    .print-list thead tr:last-child th:nth-child(3) {
+        width: 20%;
+    }
+    .print-list thead tr:last-child th:nth-child(4) {
+        width: 13%;
+    }
+    .print-list td:nth-child(n + 5) {
+        white-space: nowrap;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .print-list .print-group {
+        font-size: 11pt;
+        padding: 10px 7px;
+        border-bottom: 2px solid #674098;
+    }
+    .print-group span {
+        display: block;
+        margin-top: 4px;
+        font-size: 9pt;
+        font-weight: 400;
+    }
+    .print-note {
+        border-top: 1px solid #bbb;
+        padding-top: 8px;
+    }
 }

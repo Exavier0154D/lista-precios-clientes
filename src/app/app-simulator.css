@@ -1,0 +1,299 @@
+.simulator {
+  margin: 0 0 18px;
+  padding: 22px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.simulator-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.simulator-heading h2 {
+  font-size: 15px;
+}
+.simulator-heading p,
+.simulator-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.simulator-product {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f8faff;
+}
+.simulator-product app-smart-select {
+  max-width: 560px;
+}
+.simulator-product p {
+  margin: 9px 0 0;
+  font-size: 11px;
+}
+.simulator-fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.simulator-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #60718a;
+  font-size: 10px;
+}
+.simulator-fields input {
+  width: 100%;
+  min-width: 0;
+}
+.simulator-fields .sales-range {
+  min-height: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #7952ff;
+  cursor: pointer;
+}
+.simulator-results {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.simulator-results article {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f7f5ff;
+}
+.simulator-results span,
+.simulator-results small {
+  color: #667892;
+  font-size: 10px;
+}
+.simulator-results strong {
+  color: #6941d2;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.simulator-chart {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e7eaf4;
+  border-radius: 12px;
+}
+.chart-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.simulator-chart h3 {
+  margin: 0 0 9px;
+  color: #455976;
+  font-size: 12px;
+}
+.chart-heading p {
+  margin: 0;
+  font-size: 10px;
+}
+.simulator-chart svg,
+.print-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 690px;
+  height: auto;
+  margin: 8px auto 0;
+}
+.chart-grid {
+  stroke: #e8ecf4;
+  stroke-width: 1;
+}
+.chart-axis-line,
+.chart-tick-line {
+  stroke: #8795ab;
+  stroke-width: 1.5;
+}
+.chart-tick {
+  fill: #536680;
+  font:
+    11px Arial,
+    sans-serif;
+}
+.chart-axis-title {
+  fill: #304361;
+  font:
+    bold 12px Arial,
+    sans-serif;
+}
+.chart-zero {
+  stroke: #9aa9bd;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.chart-curve {
+  fill: none;
+  stroke: #7952ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-current {
+  fill: #20a6be;
+  stroke: white;
+  stroke-width: 2;
+}
+.chart-optimal {
+  fill: #e19330;
+  stroke: white;
+  stroke-width: 2;
+}
+.chart-axis,
+.chart-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 590px;
+  margin: 0 auto;
+  font-size: 10px;
+}
+.chart-axis {
+  color: #7c8ba2;
+}
+.chart-caption {
+  margin: 8px 0 0;
+  color: #7c8ba2;
+  font-size: 10px;
+  text-align: center;
+}
+.chart-explanation {
+  margin: 10px 0 20px;
+  padding: 12px 14px;
+  border-left: 3px solid #7952ff;
+  background: #f8f6ff;
+  color: #455976;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.chart-explanation p {
+  margin: 5px 0 0;
+}
+.chart-legend {
+  justify-content: flex-start;
+  margin: 12px auto 20px;
+}
+.chart-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #20a6be;
+}
+.chart-legend .optimal::before {
+  background: #e19330;
+}
+.volume-row {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 10px;
+}
+.volume-track {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #eef1f8;
+}
+.volume-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.volume-current {
+  background: #20a6be;
+}
+.volume-optimal {
+  background: #e19330;
+}
+.simulator-conclusion {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.simulator-explanation {
+  margin-top: 16px;
+  padding: 14px;
+  border-left: 3px solid #8d71e4;
+  background: #faf9ff;
+  color: #455976;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.simulator-explanation p {
+  margin: 5px 0 0;
+}
+.simulator-note {
+  margin-bottom: 0;
+}
+@media (max-width: 1050px) {
+  .simulator-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .simulator-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .simulator-heading {
+    flex-direction: column;
+  }
+  .simulator-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chart-heading {
+    display: block;
+  }
+  .volume-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+@media print {
+  .print-chart {
+    break-inside: avoid;
+    margin: 10px 0;
+  }
+  .print-chart svg {
+    max-width: 140mm;
+    margin: 0 auto;
+  }
+  .print-chart p {
+    font-size: 9pt;
+  }
+  .print-simulator h2 {
+    margin: 18px 0 8px;
+    font-size: 12pt;
+  }
+  .print-simulator .print-list th {
+    width: 48%;
+    text-align: left;
+  }
+  .print-simulator .print-list td {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .print-simulator > p {
+    font-size: 9pt;
+    line-height: 1.5;
+  }
+}

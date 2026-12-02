@@ -1,6 +1,67 @@
 main {
   padding-top: 22px;
 }
+.maestro-scroll table {
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 10px;
+}
+.maestro-scroll th,
+.maestro-scroll td {
+    padding: 8px 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.maestro-scroll th {
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 8px;
+}
+.maestro-scroll th button {
+    white-space: normal;
+    font-size: 8px;
+    line-height: 1.25;
+}
+.maestro-scroll th:nth-child(1) {
+    width: 10%;
+}
+.maestro-scroll th:nth-child(2) {
+    width: 12%;
+}
+.maestro-scroll th:nth-child(3) {
+    width: 17%;
+}
+.maestro-scroll th:nth-child(4) {
+    width: 13%;
+}
+.maestro-scroll .seller,
+.maestro-scroll .client,
+.maestro-scroll .product {
+    min-width: 0;
+}
+.maestro-scroll .barcode {
+    font-size: 9px;
+}
+.maestro-scroll .number {
+    white-space: nowrap;
+    text-align: center;
+}
+.maestro-scroll .discount {
+    min-width: 0;
+}
+.maestro-scroll .meter {
+    width: 100%;
+}
+.maestro-scroll .product button {
+    display: block;
+    margin: 4px auto 0;
+    padding: 4px 6px;
+}
+@media (max-width: 850px) {
+    .maestro-scroll table {
+        min-width: 850px;
+    }
+}
 .heading {
   margin-bottom: 20px;
 }
