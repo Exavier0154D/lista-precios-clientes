@@ -10,6 +10,12 @@ import {
 } from '@angular/core';
 
 let nextId = 0;
+const maxVisibleOptions = 60;
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 @Component({
   selector: 'app-smart-select',
   standalone: true,
@@ -47,7 +53,7 @@ let nextId = 0;
     @if (opened()) {
       <div class="panel">
         <div class="panel-heading">
-          {{ label() }} <span>{{ filtered().length }} opciones</span>
+          {{ label() }} <span>{{ filtered().length }}{{ hasMore() ? '+' : '' }} opciones</span>
         </div>
         <div role="listbox" [id]="id + '-list'" [attr.aria-label]="label()">
           @for (option of filtered(); track option; let i = $index) {
@@ -71,7 +77,12 @@ let nextId = 0;
             <p>No hay coincidencias.</p>
           }
         </div>
-        <small>↑ ↓ para navegar · Enter para seleccionar</small>
+        <small>
+          @if (hasMore()) {
+            Escribe más para afinar la búsqueda ·
+          }
+          ↑ ↓ para navegar · Enter para seleccionar
+        </small>
       </div>
     }
   `,
@@ -89,16 +100,27 @@ export class SmartSelect {
   readonly active = signal(0);
   readonly id = `selector-${nextId++}`;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly filtered = computed(() => {
-    const normalize = (s: string) =>
-      s
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    return [...(this.allowAll() ? [''] : []), ...this.options()].filter((v) =>
-      normalize(v || this.placeholder()).includes(normalize(this.query())),
-    );
+  private readonly indexedOptions = computed(() =>
+    this.options().map((value) => ({ value, search: normalize(value) })),
+  );
+  private readonly matches = computed(() => {
+    const terms = normalize(this.query().trim()).split(/\s+/).filter(Boolean);
+    const matches = (text: string) => terms.every((term) => text.includes(term));
+    const visible: string[] = [];
+    let hasMore = false;
+    if (this.allowAll() && matches(normalize(this.placeholder()))) visible.push('');
+    for (const option of this.indexedOptions()) {
+      if (!matches(option.search)) continue;
+      if (visible.length === maxVisibleOptions) {
+        hasMore = true;
+        break;
+      }
+      visible.push(option.value);
+    }
+    return { visible, hasMore };
   });
+  readonly filtered = computed(() => this.matches().visible);
+  readonly hasMore = computed(() => this.matches().hasMore);
   open() {
     if (!this.opened()) {
       this.query.set('');

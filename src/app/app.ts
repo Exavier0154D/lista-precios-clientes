@@ -34,7 +34,6 @@ export class App implements OnInit {
     readonly aviso = signal('');
     readonly productoComparado = signal('');
     readonly preparandoImpresion = signal(false);
-    readonly tipoImpresion = signal<'tarifario' | 'simulador'>('tarifario');
     readonly registroSimuladorId = signal('');
     readonly opcionesSimulador = computed(() =>
         this.t.registros()
@@ -118,15 +117,14 @@ export class App implements OnInit {
     });
     async imprimir() {
         if (!this.filas().length || this.t.cargando() || this.preparandoImpresion()) return;
-        await this.abrirImpresion('tarifario');
+        await this.abrirImpresion();
     }
     async imprimirSimulacion() {
         if (!this.resultadoSimulador() || this.preparandoImpresion()) return;
-        await this.abrirImpresion('simulador');
+        await this.abrirImpresion();
     }
-    private async abrirImpresion(tipo: 'tarifario' | 'simulador') {
+    private async abrirImpresion() {
         this.preparandoImpresion.set(true);
-        this.tipoImpresion.set(tipo);
         try {
             const logo = new Image();
             logo.src = 'healthy-drinks-logo.png';
