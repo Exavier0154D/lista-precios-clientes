@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MaestroPrecio, TarifarioService, promedio } from './tarifario.service';
 import { Supabase } from './supabase';
+import { AuthService } from './auth.service';
 
 const row = (patch: Partial<MaestroPrecio>): MaestroPrecio => ({
     id: '1',
@@ -33,6 +34,7 @@ describe('TarifarioService', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
+                { provide: AuthService, useValue: { autenticado: () => false } },
                 {
                     provide: Supabase,
                     useValue: {
