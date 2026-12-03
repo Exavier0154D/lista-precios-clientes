@@ -11,7 +11,8 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [{ provide: AuthService, useValue: {
-        estado, autenticado: () => estado() === 'sesion', correo: () => 'usuario@ejemplo.com',
+        estado, autenticado: () => estado() === 'sesion', esAdmin: () => false,
+        correo: () => 'usuario@ejemplo.com',
         inicializar: async () => {}, salir: async () => estado.set('sin-sesion'),
       } }, { provide: Supabase, useValue: { client: {
         auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },

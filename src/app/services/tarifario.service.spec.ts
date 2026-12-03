@@ -34,7 +34,7 @@ describe('TarifarioService', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
-                { provide: AuthService, useValue: { autenticado: () => false } },
+                { provide: AuthService, useValue: { autenticado: () => true, esAdmin: () => false } },
                 {
                     provide: Supabase,
                     useValue: {
@@ -84,7 +84,7 @@ describe('TarifarioService', () => {
         service.filtrar({ busqueda: '012345' });
         expect(service.filtrados().length).toBe(2);
     });
-    it('bloquea escrituras de sesiones anónimas antes de llamar a la API', async () => {
+    it('bloquea la edición de cuentas sin permiso antes de llamar a la API', async () => {
         await expect(
             service.actualizar(row({}), {
                 pvp_sin_iva: null,
@@ -95,6 +95,9 @@ describe('TarifarioService', () => {
                 precio_afiliado_antes_iva: null,
                 precio_afiliado_mas_iva: null,
             }),
-        ).rejects.toThrow('solo lectura');
+        ).rejects.toThrow('Solo el administrador');
+    });
+    it('bloquea el borrado antes de llamar a la API si la cuenta no es administradora', async () => {
+        await expect(service.eliminar(row({}))).rejects.toThrow('Solo el administrador');
     });
 });

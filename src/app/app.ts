@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, OnInit, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SmartSelect } from './shared/smart-select';
-import { TarifarioService, MaestroPrecio, CampoPrecio } from './services/tarifario.service';
+import { TarifarioService, MaestroPrecio, CampoPrecio, OpcionCatalogo } from './services/tarifario.service';
 import { calcularRentabilidad, crearGraficoRentabilidad, DatosRentabilidad } from './shared/simulador-rentabilidad';
 import { AuthService } from './services/auth.service';
 import { Login } from './login';
@@ -10,7 +10,7 @@ import { Login } from './login';
     standalone: true,
     imports: [FormsModule, SmartSelect, Login],
     templateUrl: './app.html',
-    styleUrls: ['./app.css', './app-motion.css', './app-layout.css', './app-print.css', './app-simulator.css', './app-navigation.css'],
+    styleUrls: ['./app.css', './app-motion.css', './app-layout.css', './app-print.css', './app-simulator.css', './app-navigation.css', './app-modal.css'],
 })
 export class App implements OnInit {
     readonly t = inject(TarifarioService);
@@ -31,6 +31,8 @@ export class App implements OnInit {
         asc: true,
     });
     readonly editando = signal<string | null>(null);
+    readonly eliminando = signal<MaestroPrecio | null>(null);
+    readonly borrando = signal(false);
     readonly registroEditando = computed(
         () => this.t.registros().find((row) => row.id === this.editando()) ?? null,
     );
@@ -43,6 +45,34 @@ export class App implements OnInit {
     readonly guardando = signal(false);
     readonly creando = signal(false);
     nuevo = { vendedor_id: '', cliente_id: '', producto_id: '', periodo: '' };
+    private etiquetasCatalogo(items: OpcionCatalogo[], conCodigo = false) {
+        const counts = new Map<string, number>();
+        const labels = items.map((item) => conCodigo && item.cod_barra
+            ? `${item.nombre} · ${item.cod_barra}` : item.nombre);
+        for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+        return items.map((item, index) => ({
+            id: item.id,
+            texto: counts.get(labels[index])! > 1
+                ? `${labels[index]} · #${item.id.slice(0, 8)}` : labels[index],
+        }));
+    }
+    readonly vendedoresNuevo = computed(() => this.etiquetasCatalogo(this.t.vendedoresCatalogo()));
+    readonly clientesNuevo = computed(() => this.etiquetasCatalogo(this.t.clientesCatalogo()));
+    readonly productosNuevo = computed(() => this.etiquetasCatalogo(this.t.productosCatalogo(), true));
+    readonly nombresVendedoresNuevo = computed(() => this.vendedoresNuevo().map((item) => item.texto));
+    readonly nombresClientesNuevo = computed(() => this.clientesNuevo().map((item) => item.texto));
+    readonly nombresProductosNuevo = computed(() => this.productosNuevo().map((item) => item.texto));
+    textoCatalogo(items: { id: string; texto: string }[], id: string) {
+        return items.find((item) => item.id === id)?.texto ?? '';
+    }
+    elegirCatalogo(items: { id: string; texto: string }[], texto: string, campo: 'vendedor_id' | 'cliente_id' | 'producto_id') {
+        this.nuevo[campo] = items.find((item) => item.texto === texto)?.id ?? '';
+    }
+    readonly opcionesComparacion = computed(() => this.productosComparables().map((p) => p[1]));
+    readonly textoComparacion = computed(() => this.productosComparables().find((p) => p[0] === this.productoComparado())?.[1] ?? '');
+    seleccionarComparacion(texto: string) {
+        this.productoComparado.set(this.productosComparables().find((p) => p[1] === texto)?.[0] ?? '');
+    }
     readonly aviso = signal('');
     readonly productoComparado = signal('');
     readonly preparandoImpresion = signal(false);
@@ -222,6 +252,7 @@ export class App implements OnInit {
             await this.auth.salir();
             this.editando.set(null);
             this.creando.set(false);
+            this.eliminando.set(null);
         } catch (error) {
             this.errorSesion.set(error instanceof Error ? error.message : 'No se pudo cerrar sesión.');
         } finally {
@@ -232,11 +263,13 @@ export class App implements OnInit {
         this.orden.update((o) => ({ campo, asc: o.campo === campo ? !o.asc : true }));
     }
     editar(row: MaestroPrecio) {
+        if (!this.auth.esAdmin()) return;
         this.aviso.set('');
         for (const { key } of this.campos) this.borrador[key] = row[key];
         this.editando.set(row.id);
     }
     async abrirNuevo() {
+        if (!this.auth.esAdmin()) return;
         this.aviso.set('');
         try {
             await this.t.cargarCatalogos();
@@ -253,6 +286,7 @@ export class App implements OnInit {
         }
     }
     async guardarNuevo() {
+        if (!this.auth.esAdmin()) return;
         this.guardando.set(true);
         this.aviso.set('');
         try {
@@ -266,6 +300,7 @@ export class App implements OnInit {
         }
     }
     async guardar(row: MaestroPrecio) {
+        if (!this.auth.esAdmin()) return;
         this.guardando.set(true);
         this.aviso.set('');
         try {
@@ -276,6 +311,21 @@ export class App implements OnInit {
             this.aviso.set(e instanceof Error ? e.message : 'No se pudo guardar.');
         } finally {
             this.guardando.set(false);
+        }
+    }
+    async confirmarBorrado() {
+        const row = this.eliminando();
+        if (!row || this.borrando() || !this.auth.esAdmin()) return;
+        this.borrando.set(true);
+        this.aviso.set('');
+        try {
+            await this.t.eliminar(row);
+            this.eliminando.set(null);
+            this.aviso.set('Registro borrado.');
+        } catch (error) {
+            this.aviso.set(error instanceof Error ? error.message : 'No se pudo borrar el registro.');
+        } finally {
+            this.borrando.set(false);
         }
     }
     dinero(value: number | null) {

@@ -241,7 +241,8 @@ export class TarifarioService {
         }
     }
     async actualizar(row: MaestroPrecio, valores: Record<CampoPrecio, number | null>) {
-        if (!this.autenticado()) throw new Error('La sesión es de solo lectura.');
+        if (!this.autenticado() || !this.auth.esAdmin())
+            throw new Error('Solo el administrador puede editar precios.');
         this.validar(valores);
         const { data, error } = await this.db
             .from('lista_precios_clientes')
@@ -258,6 +259,19 @@ export class TarifarioService {
                 r.id === row.id ? { ...r, ...valores, updated_at: data.updated_at } : r,
             ),
         );
+    }
+    async eliminar(row: MaestroPrecio) {
+        if (!this.auth.esAdmin()) throw new Error('Solo el administrador puede borrar registros.');
+        const { data, error } = await this.db
+            .from('lista_precios_clientes')
+            .delete()
+            .eq('id', row.id)
+            .eq('updated_at', row.updated_at)
+            .select('id')
+            .maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!data) throw new Error('El registro cambió o no tienes permisos. Actualiza los datos antes de borrarlo.');
+        this.registros.update((rows) => rows.filter((r) => r.id !== row.id));
     }
     private validar(valores: Record<CampoPrecio, number | null>) {
         for (const [key, value] of Object.entries(valores)) {
@@ -293,7 +307,8 @@ export class TarifarioService {
         ids: { cliente_id: string; producto_id: string; vendedor_id: string; periodo: string },
         valores: Record<CampoPrecio, number | null>,
     ) {
-        if (!this.autenticado()) throw new Error('La sesión es de solo lectura.');
+        if (!this.autenticado() || !this.auth.esAdmin())
+            throw new Error('Solo el administrador puede añadir precios.');
         if (!ids.cliente_id || !ids.producto_id || !ids.vendedor_id || !ids.periodo.trim())
             throw new Error('Selecciona vendedor, cliente, producto y período.');
         this.validar(valores);

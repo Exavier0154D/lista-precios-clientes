@@ -8,6 +8,9 @@ export class AuthService {
     readonly estado = signal<'cargando' | 'sesion' | 'sin-sesion'>('cargando');
     readonly correo = signal('');
     readonly autenticado = computed(() => this.estado() === 'sesion');
+    readonly esAdmin = computed(() =>
+        this.autenticado() && this.correo().trim().toLowerCase() === 'xavierabarriga2110@gmail.com',
+    );
 
     constructor() {
         const { data } = this.client.auth.onAuthStateChange((_event, session) => {

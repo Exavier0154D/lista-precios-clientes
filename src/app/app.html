@@ -125,7 +125,7 @@
         <div class="selection-actions">
             <span>{{ filas().length }} registros en la selección</span>
             <div class="actions">
-                @if (t.autenticado()) {
+                @if (auth.esAdmin()) {
                     <button
                         (click)="abrirNuevo()"
                         [disabled]="t.cargando() || guardando() || creando() || editando() !== null"
@@ -260,9 +260,7 @@
                     Resumen y comparativa
                 </button>
             </nav>
-            <span class="mode">{{
-                'Edición habilitada'
-            }}</span>
+            <span class="mode">{{ auth.esAdmin() ? 'Edición habilitada' : 'Solo lectura' }}</span>
         </div>
         @if (aviso()) {
             <p class="notice" role="status">{{ aviso() }}</p>
@@ -270,47 +268,34 @@
         @if (creando()) {
             <div class="modal-backdrop">
                 <form
-                    class="price-modal"
+                    class="price-modal create-modal"
                     (ngSubmit)="guardarNuevo()"
+                    role="dialog"
+                    aria-modal="true"
                     aria-label="Añadir ítem a la lista de precios"
                 >
-                    <h2>Añadir ítem</h2>
-                    <div class="modal-fields">
-                        <label
-                            >VENDEDOR<select
-                                name="vendedor"
-                                [(ngModel)]="nuevo.vendedor_id"
-                                required
-                            >
-                                <option value="">Seleccionar</option>
-                                @for (item of t.vendedoresCatalogo(); track item.id) {
-                                    <option [value]="item.id">{{ item.nombre }}</option>
-                                }
-                            </select></label
-                        >
-                        <label
-                            >CLIENTE<select name="cliente" [(ngModel)]="nuevo.cliente_id" required>
-                                <option value="">Seleccionar</option>
-                                @for (item of t.clientesCatalogo(); track item.id) {
-                                    <option [value]="item.id">{{ item.nombre }}</option>
-                                }
-                            </select></label
-                        >
-                        <label
-                            >PRODUCTO<select
-                                name="producto"
-                                [(ngModel)]="nuevo.producto_id"
-                                required
-                            >
-                                <option value="">Seleccionar</option>
-                                @for (item of t.productosCatalogo(); track item.id) {
-                                    <option [value]="item.id">
-                                        {{ item.nombre }} · {{ item.cod_barra }}
-                                    </option>
-                                }
-                            </select></label
-                        >
-                        <label>CÓDIGO DE BARRAS<input [value]="codigoNuevo()" readonly /></label>
+                    <div class="modal-header">
+                        <div class="modal-symbol" aria-hidden="true">＋</div>
+                        <div><span class="modal-kicker">LISTA DE PRECIOS</span><h2>Añadir ítem</h2>
+                            <p>Selecciona la relación comercial y completa sus precios.</p></div>
+                        <button class="modal-close" type="button" aria-label="Cerrar" (click)="creando.set(false)" [disabled]="guardando()">×</button>
+                    </div>
+                    <div class="modal-body">
+                    <div class="modal-section-heading"><span>01</span><div><h3>Datos del ítem</h3><p>Busca por nombre o código dentro de cada selector.</p></div></div>
+                    <div class="modal-fields modal-catalog-fields">
+                        <app-smart-select label="Vendedor" [options]="nombresVendedoresNuevo()"
+                            [value]="textoCatalogo(vendedoresNuevo(), nuevo.vendedor_id)" [allowAll]="false"
+                            placeholder="Busca un vendedor" (valueChange)="elegirCatalogo(vendedoresNuevo(), $event, 'vendedor_id')" />
+                        <app-smart-select label="Cliente" [options]="nombresClientesNuevo()"
+                            [value]="textoCatalogo(clientesNuevo(), nuevo.cliente_id)" [allowAll]="false"
+                            placeholder="Busca un cliente" (valueChange)="elegirCatalogo(clientesNuevo(), $event, 'cliente_id')" />
+                        <app-smart-select label="Producto" [options]="nombresProductosNuevo()"
+                            [value]="textoCatalogo(productosNuevo(), nuevo.producto_id)" [allowAll]="false"
+                            placeholder="Busca un producto o código" (valueChange)="elegirCatalogo(productosNuevo(), $event, 'producto_id')" />
+                        <label>CÓDIGO DE BARRAS<input [value]="codigoNuevo()" placeholder="Se completa al elegir producto" readonly /></label>
+                    </div>
+                    <div class="modal-section-heading"><span>02</span><div><h3>Precios y condiciones</h3><p>Ingresa los valores en USD; el descuento se expresa en porcentaje.</p></div></div>
+                    <div class="modal-fields modal-price-fields">
                         @for (campo of campos; track campo.key) {
                             <label
                                 >{{ campo.label
@@ -324,11 +309,13 @@
                             /></label>
                         }
                     </div>
-                    <div class="row-actions">
+                    </div>
+                    @if (aviso()) { <p class="modal-error" role="alert">{{ aviso() }}</p> }
+                    <div class="row-actions modal-footer">
                         <button type="button" (click)="creando.set(false)" [disabled]="guardando()">
                             Cancelar
                         </button>
-                        <button class="primary" type="submit" [disabled]="guardando()">
+                        <button class="primary" type="submit" [disabled]="guardando() || !nuevo.vendedor_id || !nuevo.cliente_id || !nuevo.producto_id">
                             {{ guardando() ? 'Guardando…' : 'Crear registro' }}
                         </button>
                     </div>
@@ -340,6 +327,8 @@
                 <form
                     class="price-modal"
                     (ngSubmit)="guardar(registro)"
+                    role="dialog"
+                    aria-modal="true"
                     aria-label="Editar ítem de la lista de precios"
                 >
                     <h2>Editar ítem</h2>
@@ -372,6 +361,24 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        }
+        @if (eliminando(); as registro) {
+            <div class="modal-backdrop">
+                <div class="price-modal delete-modal" role="alertdialog" aria-modal="true"
+                    aria-labelledby="delete-title" aria-describedby="delete-description">
+                    <span class="delete-icon" aria-hidden="true">×</span>
+                    <h2 id="delete-title">Borrar registro</h2>
+                    <p id="delete-description">Se borrará el precio de <strong>{{ registro.producto }}</strong>
+                        para <strong>{{ registro.cliente }}</strong>. Esta acción no se puede deshacer.</p>
+                    @if (aviso()) { <p class="modal-error" role="alert">{{ aviso() }}</p> }
+                    <div class="row-actions">
+                        <button type="button" (click)="eliminando.set(null)" [disabled]="borrando()">Cancelar</button>
+                        <button type="button" class="delete-confirm" (click)="confirmarBorrado()" [disabled]="borrando()">
+                            {{ borrando() ? 'Borrando…' : 'Borrar registro' }}
+                        </button>
+                    </div>
+                </div>
             </div>
         }
         @if (t.cargando()) {
@@ -425,7 +432,7 @@
                                 <td class="client">{{ r.cliente }}</td>
                                 <td class="product">
                                     {{ r.producto }}
-                                    @if (t.autenticado()) {
+                                    @if (auth.esAdmin()) {
                                         <button
                                             (click)="editar(r)"
                                             [disabled]="
@@ -434,6 +441,12 @@
                                         >
                                             Editar
                                         </button>
+                                        @if (auth.esAdmin()) {
+                                            <button class="delete-trigger" type="button" (click)="aviso.set(''); eliminando.set(r)"
+                                                [disabled]="guardando() || borrando() || editando() !== null || creando()">
+                                                Borrar
+                                            </button>
+                                        }
                                     }
                                 </td>
                                 <td class="barcode">
@@ -498,17 +511,9 @@
                     Compara clientes dentro de los filtros actuales. Ordenado por menor costo con
                     IVA.
                 </p>
-                <label
-                    >Producto a comparar<select
-                        [ngModel]="productoComparado()"
-                        (ngModelChange)="productoComparado.set($event)"
-                    >
-                        <option value="">Selecciona un producto</option>
-                        @for (p of productosComparables(); track p[0]) {
-                            <option [value]="p[0]">{{ p[1] }}</option>
-                        }
-                    </select></label
-                >
+                <app-smart-select label="Producto a comparar" [options]="opcionesComparacion()"
+                    [value]="textoComparacion()" placeholder="Selecciona un producto"
+                    (valueChange)="seleccionarComparacion($event)" />
                 @if (comparacion().length) {
                     <div class="table-scroll">
                         <table>

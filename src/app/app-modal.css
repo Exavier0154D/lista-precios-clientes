@@ -1,0 +1,225 @@
+.modal-backdrop {
+    z-index: 100;
+    background: #14213ab8;
+    backdrop-filter: blur(7px);
+    animation: modal-backdrop-in .24s ease-out both;
+}
+
+.price-modal {
+    width: min(900px, 100%);
+    max-height: min(92dvh, 960px);
+    padding: 0;
+    border: 1px solid #e9e7f4;
+    border-radius: 22px;
+    box-shadow: 0 28px 90px #15244655;
+    animation: modal-in .32s cubic-bezier(.2, .8, .2, 1) both;
+    scrollbar-width: thin;
+}
+
+.price-modal:not(.create-modal) {
+    padding: 24px;
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 26px 30px 22px;
+    background: linear-gradient(115deg, #f5f0ff, #f3fbff 75%, #fff);
+    border-bottom: 1px solid #ebeaf3;
+}
+
+.modal-symbol {
+    display: grid;
+    place-items: center;
+    flex: 0 0 42px;
+    height: 42px;
+    border-radius: 13px;
+    color: white;
+    background: linear-gradient(140deg, #7952ff, #9878ff);
+    box-shadow: 0 8px 18px #7952ff38;
+    font-size: 25px;
+    line-height: 1;
+}
+
+.modal-kicker {
+    color: #7451d9;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.4px;
+}
+
+.modal-header h2 {
+    margin: 4px 0 2px;
+    color: #263753;
+    font-size: 23px;
+    letter-spacing: -.5px;
+}
+
+.modal-header p,
+.modal-section-heading p {
+    margin: 0;
+}
+
+.modal-close {
+    margin-left: auto;
+    padding: 3px 10px;
+    border: 0;
+    background: #ffffffb5;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.modal-body {
+    padding: 4px 30px 10px;
+}
+
+.modal-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.modal-section-heading > span {
+    display: grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    border-radius: 10px;
+    color: #7354d4;
+    background: #efeaff;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.modal-section-heading h3 {
+    margin: 0 0 2px;
+    color: #2e405f;
+    font-size: 13px;
+}
+
+.modal-fields {
+    margin: 18px 0 26px;
+    gap: 16px 20px;
+}
+
+.modal-fields input {
+    min-height: 48px;
+    border-radius: 12px;
+}
+
+.modal-fields input[readonly] {
+    color: #677994;
+    background: #f4f6fb;
+}
+
+.modal-catalog-fields {
+    padding: 20px;
+    border: 1px solid #e9e5f7;
+    border-radius: 16px;
+    background: #fcfbff;
+}
+
+.modal-catalog-fields app-smart-select:focus-within {
+    z-index: 5;
+}
+
+.modal-price-fields {
+    margin-bottom: 18px;
+}
+
+.modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 18px 30px;
+    border-top: 1px solid #edf0f7;
+    background: #fffffff2;
+    backdrop-filter: blur(10px);
+}
+
+.modal-footer button {
+    min-width: 110px;
+}
+
+.modal-footer .primary {
+    min-width: 145px;
+}
+
+.modal-error {
+    margin: 0 30px 15px;
+    padding: 10px 14px;
+    color: #9d3b45;
+    background: #fff2f2;
+    border-radius: 9px;
+}
+
+.delete-trigger {
+    margin-left: 5px;
+    color: #a43e50;
+}
+
+.delete-trigger:hover:not(:disabled) {
+    color: #942b40;
+    background: #fff0f2;
+}
+
+.delete-modal {
+    width: min(460px, 100%);
+    padding: 30px;
+    text-align: center;
+}
+
+.delete-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 18px;
+    border-radius: 16px;
+    color: #af354e;
+    background: #fff0f3;
+    font-size: 30px;
+}
+
+.delete-modal h2 { font-size: 20px; color: #2d3e5b; }
+.delete-modal p { margin: 12px 0 24px; font-size: 13px; }
+.delete-modal .row-actions { justify-content: center; }
+.delete-modal .modal-error { margin: 0 0 16px; }
+
+.delete-confirm {
+    color: white;
+    background: #b33650;
+    border-color: #b33650;
+}
+
+.delete-confirm:hover:not(:disabled) { color: white; background: #962a40; }
+
+.comparison app-smart-select {
+    max-width: 500px;
+    margin: 20px 0;
+}
+
+@keyframes modal-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(18px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 750px) {
+    .modal-backdrop { padding: 10px; }
+    .price-modal { max-height: 96dvh; border-radius: 16px; }
+    .modal-header { padding: 20px; }
+    .modal-body { padding: 2px 20px 8px; }
+    .modal-catalog-fields { padding: 15px; }
+    .modal-footer { padding: 14px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-backdrop, .price-modal { animation: none; }
+}

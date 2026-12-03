@@ -54,4 +54,14 @@ describe('AuthService', () => {
         expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
         expect(service.autenticado()).toBe(false);
     });
+    it('reserva el permiso de borrado para el correo administrador autenticado', () => {
+        change('SIGNED_IN', session);
+        expect(service.esAdmin()).toBe(false);
+        change('SIGNED_IN', {
+            user: { email: 'XavierABarriga2110@gmail.com', is_anonymous: false },
+        } as Session);
+        expect(service.esAdmin()).toBe(true);
+        change('SIGNED_OUT', null);
+        expect(service.esAdmin()).toBe(false);
+    });
 });
