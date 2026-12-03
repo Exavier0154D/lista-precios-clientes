@@ -1,3 +1,4 @@
+@if (auth.autenticado()) {
 <header class="topbar">
     <a class="brand" href="./" aria-label="Healthy Drinks inicio">
         <img
@@ -10,13 +11,20 @@
         />
     </a>
     <div class="brands">Jucy · Prunus · Misore · Sweet & Coffee</div>
-    <span class="status" [class.online]="t.conectado()"
-        >●
-        {{
-            t.cargando() ? 'Conectando…' : t.conectado() ? 'Supabase conectado' : 'Sin conexión'
-        }}</span
-    >
+    <div class="session-actions">
+        <span class="status" [class.online]="t.conectado()"
+            >●
+            {{
+                t.cargando() ? 'Conectando…' : t.conectado() ? 'Supabase conectado' : 'Sin conexión'
+            }}</span
+        >
+        <span class="session-email">{{ auth.correo() }}</span>
+        <button type="button" class="signout-button" (click)="cerrarSesion()" [disabled]="saliendo()">
+            Cerrar sesión
+        </button>
+    </div>
 </header>
+@if (errorSesion()) { <p class="session-error" role="alert">{{ errorSesion() }}</p> }
 <div class="app-shell">
     <aside class="sidebar" aria-label="Secciones del sistema">
         <span class="sidebar-title">MENÚ</span>
@@ -253,7 +261,7 @@
                 </button>
             </nav>
             <span class="mode">{{
-                t.autenticado() ? 'Edición habilitada' : 'Solo lectura · sesión anónima'
+                'Edición habilitada'
             }}</span>
         </div>
         @if (aviso()) {
@@ -846,4 +854,7 @@
         guardados.
     </p>
 </section>
+}
+} @else {
+    <app-login />
 }

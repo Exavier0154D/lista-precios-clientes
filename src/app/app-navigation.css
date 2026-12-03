@@ -43,6 +43,36 @@
   color: #6241d7;
   background: #f0ebff;
 }
+.session-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.session-email {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #52637e;
+  font-size: 12px;
+}
+.signout-button {
+  border: 1px solid #dce2ee;
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: white;
+  color: #304361;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.signout-button:disabled { opacity: .6; cursor: wait; }
+.session-error {
+  margin: 12px auto 0;
+  max-width: 1920px;
+  color: #b42318;
+}
 @media (max-width: 900px) {
   .app-shell {
     display: block;
@@ -59,7 +89,7 @@
   }
 }
 @media print {
-  .sidebar {
+  .sidebar, .session-error {
     display: none !important;
   }
 }

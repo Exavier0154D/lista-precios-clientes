@@ -1,5 +1,6 @@
-import { Injectable, computed, signal, inject, DestroyRef } from '@angular/core';
+import { Injectable, computed, signal, inject } from '@angular/core';
 import { Supabase } from './supabase';
+import { AuthService } from './auth.service';
 
 export interface MaestroPrecio {
     id: string;
@@ -80,11 +81,13 @@ const normalize = (s: string) =>
 @Injectable({ providedIn: 'root' })
 export class TarifarioService {
     private readonly db = inject(Supabase).client;
+    private readonly auth = inject(AuthService);
+    private cargaVersion = 0;
     readonly registros = signal<MaestroPrecio[]>([]);
     readonly cargando = signal(false);
     readonly error = signal('');
     readonly conectado = signal(false);
-    readonly autenticado = signal(false);
+    readonly autenticado = this.auth.autenticado;
     readonly clientesCatalogo = signal<OpcionCatalogo[]>([]);
     readonly productosCatalogo = signal<OpcionCatalogo[]>([]);
     readonly vendedoresCatalogo = signal<OpcionCatalogo[]>([]);
@@ -155,11 +158,16 @@ export class TarifarioService {
             };
         }),
     );
-    constructor() {
-        const { data } = this.db.auth.onAuthStateChange((_event, session) =>
-            this.autenticado.set(!!session?.user && !session.user.is_anonymous),
-        );
-        inject(DestroyRef).onDestroy(() => data.subscription.unsubscribe());
+    limpiarDatos() {
+        this.cargaVersion++;
+        this.registros.set([]);
+        this.clientesCatalogo.set([]);
+        this.productosCatalogo.set([]);
+        this.vendedoresCatalogo.set([]);
+        this.filtros.set({ periodo: '', vendedor: '', cliente: '', busqueda: '' });
+        this.conectado.set(false);
+        this.cargando.set(false);
+        this.error.set('');
     }
     filtrar(patch: Partial<FiltrosTarifario>) {
         this.filtros.update((f) => ({
@@ -176,7 +184,8 @@ export class TarifarioService {
         this.filtrar({ vendedor: '', cliente: '', busqueda: '' });
     }
     async cargar() {
-        if (this.cargando()) return;
+        if (this.cargando() || !this.autenticado()) return;
+        const version = ++this.cargaVersion;
         this.cargando.set(true);
         this.error.set('');
         try {
@@ -195,6 +204,7 @@ export class TarifarioService {
                     .range(start, start + 999)
                     .returns<PrecioRelacional[]>();
                 if (error) throw new Error(error.message);
+                if (version !== this.cargaVersion || !this.autenticado()) return;
                 rows.push(
                     ...data.map(({ cliente, producto, vendedor, ...precio }) => ({
                         ...precio,
@@ -215,17 +225,19 @@ export class TarifarioService {
                     a.cliente.localeCompare(b.cliente, 'es') ||
                     a.producto.localeCompare(b.producto, 'es'),
             );
+            if (version !== this.cargaVersion || !this.autenticado()) return;
             this.registros.set(rows);
             this.conectado.set(true);
             if (!this.periodos().includes(this.filtros().periodo))
                 this.filtrar({ periodo: this.periodos()[0] ?? '' });
         } catch (error) {
+            if (version !== this.cargaVersion) return;
             this.conectado.set(false);
             this.error.set(
                 error instanceof Error ? error.message : 'No se pudo cargar el tarifario.',
             );
         } finally {
-            this.cargando.set(false);
+            if (version === this.cargaVersion) this.cargando.set(false);
         }
     }
     async actualizar(row: MaestroPrecio, valores: Record<CampoPrecio, number | null>) {

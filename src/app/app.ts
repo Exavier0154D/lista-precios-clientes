@@ -1,17 +1,29 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, effect, inject, signal, OnInit, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SmartSelect } from './shared/smart-select';
 import { TarifarioService, MaestroPrecio, CampoPrecio } from './services/tarifario.service';
 import { calcularRentabilidad, crearGraficoRentabilidad, DatosRentabilidad } from './shared/simulador-rentabilidad';
+import { AuthService } from './services/auth.service';
+import { Login } from './login';
 @Component({
     selector: 'app-root',
     standalone: true,
-    imports: [FormsModule, SmartSelect],
+    imports: [FormsModule, SmartSelect, Login],
     templateUrl: './app.html',
     styleUrls: ['./app.css', './app-motion.css', './app-layout.css', './app-print.css', './app-simulator.css', './app-navigation.css'],
 })
 export class App implements OnInit {
     readonly t = inject(TarifarioService);
+    readonly auth = inject(AuthService);
+    readonly saliendo = signal(false);
+    readonly errorSesion = signal('');
+    constructor() {
+        effect(() => {
+            const estado = this.auth.estado();
+            if (estado === 'sesion') untracked(() => void this.t.cargar());
+            if (estado === 'sin-sesion') untracked(() => this.t.limpiarDatos());
+        });
+    }
     readonly seccion = signal<'tarifario' | 'simulador'>('tarifario');
     readonly vista = signal<'detalle' | 'resumen'>('detalle');
     readonly orden = signal<{ campo: keyof MaestroPrecio; asc: boolean }>({
@@ -200,7 +212,21 @@ export class App implements OnInit {
         return values.length ? Math.max(...values) : null;
     });
     ngOnInit() {
-        void this.t.cargar();
+        void this.auth.inicializar();
+    }
+    async cerrarSesion() {
+        if (this.saliendo()) return;
+        this.errorSesion.set('');
+        this.saliendo.set(true);
+        try {
+            await this.auth.salir();
+            this.editando.set(null);
+            this.creando.set(false);
+        } catch (error) {
+            this.errorSesion.set(error instanceof Error ? error.message : 'No se pudo cerrar sesión.');
+        } finally {
+            this.saliendo.set(false);
+        }
     }
     ordenar(campo: keyof MaestroPrecio) {
         this.orden.update((o) => ({ campo, asc: o.campo === campo ? !o.asc : true }));
