@@ -1,8 +1,10 @@
 export interface DatosRentabilidad {
   precio: number;
+  precioConsumidor: number;
   costoUnitario: number;
   unidades: number;
-  cambioDemanda: number;
+  elasticidad: number;
+  trasladoPvpPct: number;
   costosFijos: number;
 }
 
@@ -34,15 +36,26 @@ export interface GraficoRentabilidad {
 export function calcularRentabilidad(d: DatosRentabilidad): ResultadoRentabilidad | null {
   if (
     Object.values(d).some((valor) => !Number.isFinite(valor) || valor < 0) ||
-    d.precio <= 0 ||
-    d.cambioDemanda <= 0
+    d.precio <= 0
   )
     return null;
 
   const margen = d.precio - d.costoUnitario;
   const gananciaActual = margen * d.unidades - d.costosFijos;
   const equilibrio = margen > 0 ? Math.ceil(d.costosFijos / margen) : null;
-  const precioSinDemanda = d.precio + d.unidades / d.cambioDemanda;
+  if (d.precioConsumidor === 0 || d.elasticidad === 0 || d.trasladoPvpPct === 0) {
+    return {
+      equilibrio,
+      precioOptimo: null,
+      unidadesOptimas: null,
+      gananciaActual,
+      gananciaOptima: null,
+      diferencia: null,
+    };
+  }
+  const pendienteDemanda = d.unidades * d.elasticidad * (d.trasladoPvpPct / 100) / d.precioConsumidor;
+  if (pendienteDemanda === 0) return { equilibrio, precioOptimo: null, unidadesOptimas: null, gananciaActual, gananciaOptima: null, diferencia: null };
+  const precioSinDemanda = d.precio + d.unidades / pendienteDemanda;
 
   // Si el costo supera el precio al que la demanda llega a cero, no hay venta rentable.
   if (d.costoUnitario >= precioSinDemanda) {
@@ -56,8 +69,8 @@ export function calcularRentabilidad(d: DatosRentabilidad): ResultadoRentabilida
     };
   }
 
-  const precioOptimo = (precioSinDemanda + d.costoUnitario) / 2;
-  const unidadesOptimas = d.unidades - d.cambioDemanda * (precioOptimo - d.precio);
+  const precioOptimo = Math.max(0, d.precio - d.precioConsumidor / (d.trasladoPvpPct / 100), (precioSinDemanda + d.costoUnitario) / 2);
+  const unidadesOptimas = demandaEstimada(d, precioOptimo);
   const gananciaOptima = (precioOptimo - d.costoUnitario) * unidadesOptimas - d.costosFijos;
   return {
     equilibrio,
@@ -69,17 +82,27 @@ export function calcularRentabilidad(d: DatosRentabilidad): ResultadoRentabilida
   };
 }
 
+export function precioConsumidorEstimado(d: DatosRentabilidad, precio: number): number {
+  return Math.max(0, d.precioConsumidor + (d.trasladoPvpPct / 100) * (precio - d.precio));
+}
+
+export function demandaEstimada(d: DatosRentabilidad, precio: number): number {
+  if (d.precioConsumidor <= 0) return d.unidades;
+  const cambioRelativo = (precioConsumidorEstimado(d, precio) - d.precioConsumidor) / d.precioConsumidor;
+  return Math.max(0, d.unidades * (1 - d.elasticidad * cambioRelativo));
+}
+
 export function crearGraficoRentabilidad(
   d: DatosRentabilidad,
   r: ResultadoRentabilidad | null,
 ): GraficoRentabilidad | null {
-  if (!r) return null;
+  if (!r || d.precioConsumidor <= 0 || d.elasticidad <= 0 || d.trasladoPvpPct <= 0 || d.unidades <= 0) return null;
 
   const amplitud = Math.max(0.5, d.precio * 0.5);
   const precioMin = Math.max(0, Math.min(d.precio - amplitud, r.precioOptimo ?? d.precio));
   const precioMax = Math.max(d.precio + amplitud, (r.precioOptimo ?? d.precio) + 0.1);
   const gananciaEn = (precio: number) =>
-    (precio - d.costoUnitario) * Math.max(0, d.unidades - d.cambioDemanda * (precio - d.precio)) -
+    (precio - d.costoUnitario) * demandaEstimada(d, precio) -
     d.costosFijos;
   const muestras = Array.from({ length: 61 }, (_, i) =>
     gananciaEn(precioMin + ((precioMax - precioMin) * i) / 60),
@@ -127,7 +150,7 @@ export function crearGraficoRentabilidad(
         return { valor, y: y(valor) };
       },
     ),
-    precioSinDemanda: d.precio + d.unidades / d.cambioDemanda,
+    precioSinDemanda: d.precio + d.precioConsumidor / (d.elasticidad * d.trasladoPvpPct / 100),
     precioMin,
     precioMax,
     gananciaMin,

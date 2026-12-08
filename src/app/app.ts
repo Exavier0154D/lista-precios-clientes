@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, OnInit, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SmartSelect } from './shared/smart-select';
-import { TarifarioService, MaestroPrecio, CampoPrecio, OpcionCatalogo } from './services/tarifario.service';
-import { calcularRentabilidad, crearGraficoRentabilidad, DatosRentabilidad } from './shared/simulador-rentabilidad';
+import { TarifarioService, MaestroPrecio, CampoPrecio, OpcionCatalogo, PresupuestoUnidades } from './services/tarifario.service';
+import { calcularRentabilidad, crearGraficoRentabilidad, precioConsumidorEstimado, DatosRentabilidad } from './shared/simulador-rentabilidad';
 import { AuthService } from './services/auth.service';
 import { Login } from './login';
 @Component({
@@ -20,8 +20,30 @@ export class App implements OnInit {
     constructor() {
         effect(() => {
             const estado = this.auth.estado();
-            if (estado === 'sesion') untracked(() => void this.t.cargar());
-            if (estado === 'sin-sesion') untracked(() => this.t.limpiarDatos());
+            if (estado === 'sesion') untracked(() => {
+                void this.t.cargar();
+                void this.t.cargarPresupuestos();
+            });
+            if (estado === 'sin-sesion') untracked(() => {
+                this.t.limpiarDatos();
+                this.presupuestoSimuladorKey.set('');
+                this.registroSimuladorId.set('');
+            });
+        });
+        effect(() => {
+            const presupuesto = this.presupuestoSimulador();
+            const candidatos = this.candidatosPresupuesto();
+            if (!presupuesto) return;
+            if (presupuesto.precio_id) {
+                if (this.registroSimuladorId() === presupuesto.precio_id) return;
+                const precioGuardado = this.t.registros().find((row) => row.id === presupuesto.precio_id);
+                if (precioGuardado) untracked(() => this.aplicarPrecioSimulador(precioGuardado));
+                return;
+            }
+            if (this.registroSimuladorId()) return;
+            if (!candidatos.length) return;
+            if (candidatos.length > 1 && candidatos[0].periodo === candidatos[1].periodo) return;
+            untracked(() => this.seleccionarRegistroSimulador(candidatos[0].id));
         });
     }
     readonly seccion = signal<'tarifario' | 'simulador'>('tarifario');
@@ -77,9 +99,98 @@ export class App implements OnInit {
     readonly productoComparado = signal('');
     readonly preparandoImpresion = signal(false);
     readonly registroSimuladorId = signal('');
+    readonly presupuestoSimuladorKey = signal('');
+    readonly relacionConfirmada = signal('');
+    private clavePresupuesto(row: PresupuestoUnidades) {
+        return JSON.stringify([row.anio, row.escenario, row.vendedor, row.razon_social, row.sku]);
+    }
+    readonly opcionesPresupuestoSimulador = computed(() => this.t.presupuestos().map((row) => ({
+        key: this.clavePresupuesto(row),
+        texto: `${row.anio} · ${row.escenario} · ${row.sku} · ${row.razon_social} · ${row.vendedor}`,
+    })));
+    readonly textosPresupuestoSimulador = computed(() => this.opcionesPresupuestoSimulador().map((row) => row.texto));
+    readonly textoPresupuestoSimulador = computed(() =>
+        this.opcionesPresupuestoSimulador().find((row) => row.key === this.presupuestoSimuladorKey())?.texto ?? '',
+    );
+    readonly presupuestoSimulador = computed(() =>
+        this.t.presupuestos().find((row) => this.clavePresupuesto(row) === this.presupuestoSimuladorKey()) ?? null,
+    );
+    readonly mesesPresupuesto = computed(() => {
+        const unidades = this.presupuestoSimulador()?.unidades ?? 0;
+        const nombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        return nombres.map((nombre, index) => {
+            const avance = (index + 1) / 12;
+            const alto = unidades > 0 ? avance * 160 : 0;
+            return { nombre, acumulado: unidades * avance, x: 65 + index * 47, y: 205 - alto, alto };
+        });
+    });
+    private normalizarNombre(value: string) {
+        return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    private normalizarCliente(value: string) {
+        return this.normalizarNombre(value)
+            .replace(/^corporacion /, '')
+            .replace(/\b(c a|s a|sa)\b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    private normalizarSku(value: string) {
+        return this.normalizarNombre(value)
+            .replace(/^(jugos y zumo|naranja jugo|naranja nectar) /, '');
+    }
+    private coincidePresupuestoPrecio(presupuesto: PresupuestoUnidades, precio: MaestroPrecio) {
+        const cliente = this.normalizarCliente(presupuesto.razon_social);
+        const clienteTarifario = this.normalizarCliente(precio.cliente);
+        return this.normalizarNombre(presupuesto.vendedor) === this.normalizarNombre(precio.vendedor) &&
+            (cliente === clienteTarifario ||
+                (cliente === 'el rosado' && clienteTarifario.startsWith('el rosado '))) &&
+            this.normalizarSku(presupuesto.sku) === this.normalizarSku(precio.producto) &&
+            this.precioVigenteParaPresupuesto(precio, presupuesto);
+    }
+    private precioVigenteParaPresupuesto(precio: MaestroPrecio, presupuesto: PresupuestoUnidades) {
+        const anioPrecio = Number(precio.periodo.slice(0, 4));
+        return Number.isInteger(anioPrecio) && anioPrecio <= presupuesto.anio;
+    }
+    readonly puedeConfirmarRelacion = computed(() => {
+        const presupuesto = this.presupuestoSimulador();
+        const precio = this.registroSimulador();
+        return !!presupuesto && !!precio &&
+            this.normalizarNombre(presupuesto.vendedor) === this.normalizarNombre(precio.vendedor) &&
+            this.precioVigenteParaPresupuesto(precio, presupuesto);
+    });
+    readonly candidatosPresupuesto = computed(() => {
+        const presupuesto = this.presupuestoSimulador();
+        return presupuesto
+            ? this.opcionesSimulador()
+                .filter((precio) => this.coincidePresupuestoPrecio(presupuesto, precio))
+                .sort((a, b) => b.periodo.localeCompare(a.periodo, 'es'))
+            : [];
+    });
+    readonly precioPresupuestoVerificado = computed(() => {
+        const presupuesto = this.presupuestoSimulador();
+        const precio = this.registroSimulador();
+        if (!this.puedeConfirmarRelacion() || !presupuesto || !precio) return false;
+        if (presupuesto.precio_id) return presupuesto.precio_id === precio.id;
+        return (
+            this.relacionConfirmada() === JSON.stringify([this.presupuestoSimuladorKey(), precio.id]) ||
+            this.candidatosPresupuesto().some((row) => row.id === precio.id)
+        );
+    });
+    readonly resumenPresupuesto = computed(() => {
+        if (!this.precioPresupuestoVerificado()) return null;
+        const precio = this.registroSimulador()!;
+        if (precio.costo_sin_iva === null) return null;
+        const datos = this.datosSimulador();
+        if (!calcularRentabilidad(datos)) return null;
+        const unidadesAnuales = datos.unidades * 12;
+        return {
+            ingreso: unidadesAnuales * datos.precio,
+            costoProduccion: unidadesAnuales * datos.costoUnitario,
+            utilidadOperativa: unidadesAnuales * (datos.precio - datos.costoUnitario) - 12 * datos.costosFijos,
+        };
+    });
     readonly opcionesSimulador = computed(() =>
         this.t.registros()
-            .filter((r) => r.pvp_sin_iva !== null && r.costo_sin_iva !== null)
             .sort((a, b) =>
                 a.producto.localeCompare(b.producto, 'es') ||
                 a.cliente.localeCompare(b.cliente, 'es') ||
@@ -89,7 +200,7 @@ export class App implements OnInit {
     readonly opcionesBuscadorSimulador = computed(() => {
         const repetidas = new Map<string, number>();
         return this.opcionesSimulador().map((r) => {
-            const base = `${r.producto} · ${r.cliente} · ${r.vendedor} · ${r.periodo}`;
+            const base = `${r.categoria ? `${r.categoria} · ` : ''}${r.producto} · ${r.cliente} · ${r.vendedor} · ${r.periodo}${r.costo_sin_iva === null ? ' · precio pendiente' : ''}`;
             const numero = (repetidas.get(base) ?? 0) + 1;
             repetidas.set(base, numero);
             return { id: r.id, texto: numero === 1 ? base : `${base} · #${r.id.slice(0, 8)}` };
@@ -101,38 +212,119 @@ export class App implements OnInit {
     readonly textoRegistroSimulador = computed(
         () =>
             this.opcionesBuscadorSimulador().find((opcion) => opcion.id === this.registroSimuladorId())
-                ?.texto ?? '',
+                ?.texto ?? (this.registroSimulador()
+                    ? `${this.registroSimulador()!.producto} · ${this.registroSimulador()!.cliente} · ${this.registroSimulador()!.periodo} · precio pendiente`
+                    : ''),
     );
     readonly registroSimulador = computed(() =>
         this.t.registros().find((r) => r.id === this.registroSimuladorId()) ?? null,
     );
     readonly datosSimulador = signal<DatosRentabilidad>({
         precio: 2.5,
-        costoUnitario: 1.5,
+        precioConsumidor: 0,
+        costoUnitario: 0,
         unidades: 200,
-        cambioDemanda: 100,
+        elasticidad: 1,
+        trasladoPvpPct: 100,
         costosFijos: 150,
     });
-    readonly resultadoSimulador = computed(() => calcularRentabilidad(this.datosSimulador()));
+    readonly maxUnidadesSimulador = computed(() =>
+        Math.max(1000, Math.ceil(this.datosSimulador().unidades / 1000) * 1000),
+    );
+    readonly resultadoSimulador = computed(() =>
+        (this.presupuestoSimulador() && !this.precioPresupuestoVerificado()) ||
+        (this.registroSimulador() &&
+            this.registroSimulador()!.costo_sin_iva === null)
+            ? null : calcularRentabilidad(this.datosSimulador()),
+    );
     readonly graficoSimulador = computed(() =>
         crearGraficoRentabilidad(this.datosSimulador(), this.resultadoSimulador()),
     );
+    readonly pvpOptimoSimulador = computed(() => {
+        const precio = this.resultadoSimulador()?.precioOptimo;
+        return precio === null || precio === undefined ? null : precioConsumidorEstimado(this.datosSimulador(), precio);
+    });
+    seleccionarTextoPresupuesto(texto: string) {
+        this.relacionConfirmada.set('');
+        const key = this.opcionesPresupuestoSimulador().find((row) => row.texto === texto)?.key ?? '';
+        this.presupuestoSimuladorKey.set(key);
+        const presupuesto = this.presupuestoSimulador();
+        if (!presupuesto) {
+            const precio = this.registroSimulador();
+            this.datosSimulador.update((datos) => ({
+                ...datos,
+                unidades: 200,
+                precio: precio?.costo_sin_iva ?? 2.5,
+                precioConsumidor: precio?.pvp_sin_iva ?? 0,
+                costoUnitario: 0,
+                elasticidad: 1,
+                trasladoPvpPct: 100,
+            }));
+            return;
+        }
+        this.registroSimuladorId.set('');
+        if (presupuesto.precio_id) {
+            const guardado = this.t.registros().find((row) => row.id === presupuesto.precio_id);
+            if (guardado) this.aplicarPrecioSimulador(guardado);
+            this.datosSimulador.update((datos) => ({
+                ...datos,
+                unidades: presupuesto.unidades / 12,
+                precio: guardado?.costo_sin_iva ?? 0,
+                precioConsumidor: guardado?.pvp_sin_iva ?? 0,
+                costoUnitario: 0,
+                elasticidad: 1,
+                trasladoPvpPct: 100,
+            }));
+            return;
+        }
+        const matches = this.candidatosPresupuesto();
+        if (matches.length && (matches.length === 1 || matches[0].periodo !== matches[1].periodo))
+            this.registroSimuladorId.set(matches[0].id);
+        this.datosSimulador.update((datos) => ({
+            ...datos,
+            unidades: presupuesto.unidades / 12,
+            precio: this.registroSimuladorId() ? matches[0].costo_sin_iva ?? 0 : 0,
+            precioConsumidor: this.registroSimuladorId() ? matches[0].pvp_sin_iva ?? 0 : 0,
+            costoUnitario: 0,
+            elasticidad: 1,
+            trasladoPvpPct: 100,
+        }));
+    }
+    confirmarRelacion() {
+        if (!this.puedeConfirmarRelacion()) return;
+        this.relacionConfirmada.set(JSON.stringify([this.presupuestoSimuladorKey(), this.registroSimuladorId()]));
+    }
     seleccionarTextoSimulador(texto: string) {
         const id = this.opcionesBuscadorSimulador().find((opcion) => opcion.texto === texto)?.id ?? '';
         this.seleccionarRegistroSimulador(id);
     }
     seleccionarRegistroSimulador(id: string) {
+        this.relacionConfirmada.set('');
         const row = this.opcionesSimulador().find((r) => r.id === id);
-        this.registroSimuladorId.set(row?.id ?? '');
         if (row) {
+            this.aplicarPrecioSimulador(row);
+        } else {
+            this.registroSimuladorId.set('');
             this.datosSimulador.update((datos) => ({
                 ...datos,
-                precio: row.pvp_sin_iva!,
-                costoUnitario: row.costo_sin_iva!,
+                precio: this.presupuestoSimulador() ? 0 : 2.5,
+                precioConsumidor: 0,
+                costoUnitario: 0,
+                elasticidad: 1,
+                trasladoPvpPct: 100,
             }));
-        } else {
-            this.datosSimulador.update((datos) => ({ ...datos, precio: 2.5, costoUnitario: 1.5 }));
         }
+    }
+    private aplicarPrecioSimulador(row: MaestroPrecio) {
+        this.registroSimuladorId.set(row.id);
+        this.datosSimulador.update((datos) => ({
+            ...datos,
+            precio: row.costo_sin_iva ?? 0,
+            precioConsumidor: row.pvp_sin_iva ?? 0,
+            costoUnitario: 0,
+            elasticidad: 1,
+            trasladoPvpPct: 100,
+        }));
     }
     actualizarSimulador(campo: keyof DatosRentabilidad, valor: number | string | null) {
         this.datosSimulador.update((datos) => ({ ...datos, [campo]: Number(valor) }));
@@ -162,7 +354,7 @@ export class App implements OnInit {
         await this.abrirImpresion();
     }
     async imprimirSimulacion() {
-        if (!this.resultadoSimulador() || this.preparandoImpresion()) return;
+        if ((!this.resultadoSimulador() && !this.presupuestoSimulador()) || this.preparandoImpresion()) return;
         await this.abrirImpresion();
     }
     private async abrirImpresion() {

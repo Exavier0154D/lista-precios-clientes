@@ -29,6 +29,9 @@
 .simulator-product app-smart-select {
   max-width: 560px;
 }
+.simulator-product .budget-refresh {
+  margin-top: 9px;
+}
 .simulator-product p {
   margin: 9px 0 0;
   font-size: 11px;
@@ -87,6 +90,73 @@
   padding: 18px;
   border: 1px solid #e7eaf4;
   border-radius: 12px;
+}
+.budget-chart {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e7eaf4;
+  border-radius: 12px;
+  background: #fff;
+}
+.budget-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 690px;
+  height: auto;
+  margin: 8px auto 0;
+}
+.budget-bar {
+  fill: #7952ff;
+}
+.budget-bar:hover {
+  fill: #20a6be;
+}
+.budget-correlation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #fff8ef;
+  color: #665131;
+  font-size: 11px;
+}
+.budget-correlation.is-linked {
+  background: #effaf8;
+  color: #245b55;
+}
+.budget-correlation button {
+  padding: 7px 10px;
+  border: 1px solid #d6ccff;
+  border-radius: 7px;
+  background: white;
+  color: #5541a6;
+  cursor: pointer;
+}
+.budget-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.budget-summary article {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f7f5ff;
+}
+.budget-summary span {
+  color: #667892;
+  font-size: 10px;
+}
+.budget-summary strong {
+  color: #6941d2;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
 }
 .chart-heading {
   display: flex;
@@ -254,6 +324,9 @@
   }
 }
 @media (max-width: 650px) {
+  .budget-summary {
+    grid-template-columns: 1fr;
+  }
   .simulator-heading {
     flex-direction: column;
   }

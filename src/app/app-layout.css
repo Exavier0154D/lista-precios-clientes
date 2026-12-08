@@ -184,3 +184,9 @@ main {
     font-size: 24px;
   }
 }
+.product-category {
+  display: block;
+  margin-top: 3px;
+  color: #71819a;
+  font-size: 10px;
+}

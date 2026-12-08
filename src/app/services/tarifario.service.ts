@@ -9,6 +9,7 @@ export interface MaestroPrecio {
     vendedor_id: string;
     cliente: string;
     producto: string;
+    categoria?: string | null;
     vendedor: string;
     cod_barra: string | null;
     pvp_sin_iva: number | null;
@@ -43,7 +44,7 @@ type PrecioRelacional = Omit<
     | 'vendedor_activo'
 > & {
     cliente: { nombre: string; activo: boolean };
-    producto: { nombre: string; activo: boolean; cod_barra: string | null };
+    producto: { nombre: string; activo: boolean; cod_barra: string | null; categoria?: string | null };
     vendedor: { nombre: string; activo: boolean };
 };
 export interface ResumenVendedor {
@@ -68,6 +69,16 @@ export interface OpcionCatalogo {
     nombre: string;
     cod_barra?: string | null;
 }
+export interface PresupuestoUnidades {
+    anio: number;
+    escenario: string;
+    vendedor: string;
+    razon_social: string;
+    categoria: string;
+    sku: string;
+    unidades: number;
+    precio_id?: string | null;
+}
 export const promedio = (values: (number | null)[]) => {
     const valid = values.filter((v): v is number => v !== null);
     return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
@@ -84,6 +95,9 @@ export class TarifarioService {
     private readonly auth = inject(AuthService);
     private cargaVersion = 0;
     readonly registros = signal<MaestroPrecio[]>([]);
+    readonly presupuestos = signal<PresupuestoUnidades[]>([]);
+    readonly cargandoPresupuestos = signal(false);
+    readonly errorPresupuestos = signal('');
     readonly cargando = signal(false);
     readonly error = signal('');
     readonly conectado = signal(false);
@@ -124,7 +138,8 @@ export class TarifarioService {
                 r.periodo === f.periodo &&
                 (!f.vendedor || r.vendedor === f.vendedor) &&
                 (!f.cliente || r.cliente === f.cliente) &&
-                (!query || normalize(r.producto).includes(query) || r.cod_barra?.includes(query)),
+                (!query || normalize(r.producto).includes(query) ||
+                    normalize(r.categoria ?? '').includes(query) || r.cod_barra?.includes(query)),
         );
     });
     readonly kpis = computed(() => {
@@ -161,6 +176,9 @@ export class TarifarioService {
     limpiarDatos() {
         this.cargaVersion++;
         this.registros.set([]);
+        this.presupuestos.set([]);
+        this.cargandoPresupuestos.set(false);
+        this.errorPresupuestos.set('');
         this.clientesCatalogo.set([]);
         this.productosCatalogo.set([]);
         this.vendedoresCatalogo.set([]);
@@ -168,6 +186,36 @@ export class TarifarioService {
         this.conectado.set(false);
         this.cargando.set(false);
         this.error.set('');
+    }
+    async cargarPresupuestos() {
+        if (this.cargandoPresupuestos() || !this.autenticado()) return;
+        const version = this.cargaVersion;
+        this.cargandoPresupuestos.set(true);
+        this.errorPresupuestos.set('');
+        try {
+            const rows: PresupuestoUnidades[] = [];
+            for (let start = 0; ; start += 1000) {
+                const { data, error } = await this.db
+                    .from('presupuesto_unidades')
+                    .select('*')
+                    .order('anio', { ascending: false })
+                    .order('vendedor')
+                    .order('razon_social')
+                    .order('sku')
+                    .range(start, start + 999)
+                    .returns<PresupuestoUnidades[]>();
+                if (error) throw new Error(error.message);
+                if (version !== this.cargaVersion || !this.autenticado()) return;
+                rows.push(...data);
+                if (data.length < 1000) break;
+            }
+            this.presupuestos.set(rows);
+        } catch (error) {
+            if (version !== this.cargaVersion) return;
+            this.errorPresupuestos.set(error instanceof Error ? error.message : 'No se pudo cargar el presupuesto.');
+        } finally {
+            if (version === this.cargaVersion) this.cargandoPresupuestos.set(false);
+        }
     }
     filtrar(patch: Partial<FiltrosTarifario>) {
         this.filtros.update((f) => ({
@@ -194,7 +242,7 @@ export class TarifarioService {
                 const { data, error } = await this.db
                     .from('lista_precios_clientes')
                     .select(
-                        `*, cliente:clientes!cliente_id!inner(nombre,activo), producto:productos!producto_id!inner(nombre,cod_barra,activo), vendedor:vendedores!vendedor_id!inner(nombre,activo)`,
+                        `*, cliente:clientes!cliente_id!inner(nombre,activo), producto:productos!producto_id!inner(*), vendedor:vendedores!vendedor_id!inner(nombre,activo)`,
                     )
                     .eq('activo', true)
                     .eq('cliente.activo', true)
@@ -210,6 +258,7 @@ export class TarifarioService {
                         ...precio,
                         cliente: cliente.nombre,
                         producto: producto.nombre,
+                        categoria: producto.categoria ?? null,
                         vendedor: vendedor.nombre,
                         cod_barra: producto.cod_barra,
                         cliente_activo: cliente.activo,

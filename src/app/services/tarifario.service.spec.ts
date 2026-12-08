@@ -51,7 +51,7 @@ describe('TarifarioService', () => {
         });
         service = TestBed.inject(TarifarioService);
         service.registros.set([
-            row({}),
+            row({ categoria: 'Jugos y Zumo' }),
             row({
                 id: '2',
                 cliente_id: 'c2',
@@ -83,6 +83,10 @@ describe('TarifarioService', () => {
         expect(service.filtrados().length).toBe(2);
         service.filtrar({ busqueda: '012345' });
         expect(service.filtrados().length).toBe(2);
+    });
+    it('permite buscar por categoría cuando el producto la tiene', () => {
+        service.filtrar({ busqueda: 'jugos y zumo' });
+        expect(service.filtrados().map((r) => r.id)).toEqual(['1']);
     });
     it('bloquea la edición de cuentas sin permiso antes de llamar a la API', async () => {
         await expect(

@@ -432,6 +432,9 @@
                                 <td class="client">{{ r.cliente }}</td>
                                 <td class="product">
                                     {{ r.producto }}
+                                    @if (r.categoria) {
+                                        <span class="product-category">{{ r.categoria }}</span>
+                                    }
                                     @if (auth.esAdmin()) {
                                         <button
                                             (click)="editar(r)"
@@ -583,21 +586,42 @@
         <div>
             <p class="eyebrow">ANÁLISIS COMERCIAL / SIMULADOR</p>
             <h1>Simulador de rentabilidad</h1>
-            <p>Explora cómo el precio y la demanda cambian el margen mensual de venta de jugos.</p>
+            <p>Explora cómo el precio de venta al cliente y la demanda afectan la utilidad operativa mensual de HealthyDrinks.</p>
         </div>
     </section>
     <section class="simulator" aria-label="Simulador de rentabilidad">
         <div class="simulator-heading">
             <div>
                 <h2>¿Qué precio conviene para vender un jugo?</h2>
-                <p>Parte del ejemplo o elige un producto del tarifario. Ajusta las ventas y costos estimados para comparar resultados.</p>
+                <p>Elige un presupuesto para cargar sus unidades y un producto del tarifario para usar el precio que HealthyDrinks cobra al cliente. Ingresa el costo de producción real.</p>
             </div>
             <button class="print-button" (click)="imprimirSimulacion()"
-                [disabled]="!resultadoSimulador() || preparandoImpresion()">
+                [disabled]="(!resultadoSimulador() && !presupuestoSimulador()) || preparandoImpresion()">
                 Imprimir análisis
             </button>
         </div>
         <div class="simulator-product">
+            <app-smart-select
+                label="Presupuesto de unidades"
+                [options]="textosPresupuestoSimulador()"
+                [value]="textoPresupuestoSimulador()"
+                placeholder="Sin presupuesto · unidades de ejemplo"
+                (valueChange)="seleccionarTextoPresupuesto($event)"
+            />
+            <button type="button" class="budget-refresh" (click)="t.cargarPresupuestos()" [disabled]="t.cargandoPresupuestos()">
+                Actualizar presupuestos
+            </button>
+            @if (t.cargandoPresupuestos()) {
+                <p>Cargando presupuestos desde la base de datos…</p>
+            } @else if (t.errorPresupuestos()) {
+                <p role="alert">No se pudo consultar el presupuesto: {{ t.errorPresupuestos() }}</p>
+            } @else if (!t.presupuestos().length) {
+                <p>No hay presupuestos disponibles para esta sesión.</p>
+            }
+            @if (presupuestoSimulador(); as presupuesto) {
+                <p>Presupuesto {{ presupuesto.escenario }} {{ presupuesto.anio }}: <strong>{{ numero(presupuesto.unidades) }} unidades al año</strong>.
+                    Se cargó un promedio de <strong>{{ numero(presupuesto.unidades / 12) }} al mes</strong>; puedes ajustarlo para simular.</p>
+            }
             <app-smart-select
                 label="Producto y cliente del tarifario"
                 [options]="textosBuscadorSimulador()"
@@ -606,32 +630,114 @@
                 (valueChange)="seleccionarTextoSimulador($event)"
             />
             @if (registroSimulador(); as producto) {
-                <p>Se cargaron el PVP y el costo cliente antes de IVA de <strong>{{ producto.producto }}</strong>.
-                    Las unidades, la respuesta de la demanda y los costos fijos siguen siendo estimaciones editables.</p>
-            } @else {
-                <p>Ejemplo: jugo a $2,50, costo de $1,50 y 200 unidades vendidas al mes.</p>
+                <p>Se cargaron el precio de venta de HealthyDrinks y el PVP sin IVA al consumidor de <strong>{{ producto.producto }}</strong> ({{ producto.periodo }}).
+                    El costo de producción inicia en $0,00. La elasticidad, el traslado al PVP y los costos fijos son supuestos editables.</p>
+            } @else if (!presupuestoSimulador()) {
+                <p>Ejemplo ilustrativo: venta al cliente a $2,50 y 200 unidades al mes. Ingresa el costo de producción para interpretar la utilidad.</p>
+            }
+            @if (presupuestoSimulador() && registroSimulador()) {
+                @if (precioPresupuestoVerificado()) {
+                    <p role="status">Tarifa {{ registroSimulador()!.periodo }} relacionada con el presupuesto {{ presupuestoSimulador()!.anio }}.
+                        @if (registroSimulador()!.costo_sin_iva === null) {
+                            Falta completar el costo cliente antes de IVA en la base para calcular importes.
+                        }
+                    </p>
+                } @else if (puedeConfirmarRelacion() && !presupuestoSimulador()!.precio_id) {
+                    <p role="status">El vendedor coincide, pero los nombres de cliente o producto son distintos. Comprueba que corresponden a la misma venta y confirma la relación para esta simulación.</p>
+                    <button type="button" class="budget-refresh" (click)="confirmarRelacion()">Confirmar relación con este precio</button>
+                } @else {
+                    <p role="alert">Esta tarifa no es la relación guardada para el presupuesto, el vendedor no coincide o el período es posterior. Revisa el registro seleccionado.</p>
+                }
             }
         </div>
+        @if (presupuestoSimulador(); as presupuesto) {
+            <section class="budget-chart" aria-label="Gráfico del presupuesto acumulado">
+                <div class="chart-heading">
+                    <h3>Unidades acumuladas del presupuesto {{ presupuesto.anio }}</h3>
+                    <p>Meta anual: {{ numero(presupuesto.unidades) }} unidades</p>
+                </div>
+                @if (precioPresupuestoVerificado()) {
+                    <div class="budget-correlation is-linked">
+                        <strong>Presupuesto y precio relacionados</strong>
+                        <span>{{ registroSimulador()!.producto }} · {{ registroSimulador()!.cliente }} · tarifa {{ registroSimulador()!.periodo }}</span>
+                        <span>Precio de HealthyDrinks al cliente: {{ dinero(registroSimulador()!.costo_sin_iva) }} · PVP sin IVA al consumidor: {{ dinero(registroSimulador()!.pvp_sin_iva) }}</span>
+                    </div>
+                } @else {
+                    <div class="budget-correlation" role="status">
+                        <strong>Precio pendiente de relacionar</strong>
+                        @if (presupuesto.precio_id) {
+                            <span>El presupuesto tiene un precio vinculado en la base, pero ese registro no está disponible entre las tarifas activas.</span>
+                        } @else if (candidatosPresupuesto().length) {
+                            <span>Hay {{ candidatosPresupuesto().length }} tarifa(s) posibles. Selecciona la correcta:</span>
+                            @for (candidato of candidatosPresupuesto(); track candidato.id) {
+                                <button type="button" (click)="seleccionarRegistroSimulador(candidato.id)">
+                                    {{ candidato.producto }} · {{ candidato.cliente }} · {{ candidato.periodo }} · Precio al cliente {{ dinero(candidato.costo_sin_iva) }}
+                                </button>
+                            }
+                        } @else if (t.cargando()) {
+                            <span>Buscando precios en el tarifario…</span>
+                        } @else {
+                            <span>No hay una coincidencia automática para este vendedor, cliente y producto. Selecciona el precio en el campo superior y confirma la relación.</span>
+                        }
+                    </div>
+                }
+                <svg viewBox="0 0 690 255" role="img" [attr.aria-label]="'Proyección acumulada de enero a diciembre: ' + numero(presupuesto.unidades) + ' unidades anuales, distribuidas uniformemente'">
+                    <line class="chart-grid" x1="52" x2="650" y1="45" y2="45" />
+                    <line class="chart-grid" x1="52" x2="650" y1="125" y2="125" />
+                    <line class="chart-axis-line" x1="52" x2="650" y1="205" y2="205" />
+                    <text class="chart-tick" x="46" y="49" text-anchor="end">{{ numero(presupuesto.unidades) }}</text>
+                    <text class="chart-tick" x="46" y="129" text-anchor="end">{{ numero(presupuesto.unidades / 2) }}</text>
+                    <text class="chart-tick" x="46" y="209" text-anchor="end">0</text>
+                    @for (mes of mesesPresupuesto(); track mes.nombre) {
+                        <rect class="budget-bar" [attr.x]="mes.x" [attr.y]="mes.y" width="28" [attr.height]="mes.alto" rx="4">
+                            <title>{{ mes.nombre }}: {{ numero(mes.acumulado) }} unidades acumuladas</title>
+                        </rect>
+                        <text class="chart-tick" [attr.x]="mes.x + 14" y="225" text-anchor="middle">{{ mes.nombre }}</text>
+                    }
+                </svg>
+                <p class="chart-caption">El archivo solo indica un total anual. El gráfico distribuye las unidades por igual entre los 12 meses; no representa ventas mensuales observadas.</p>
+            </section>
+        }
+        @if (resumenPresupuesto(); as resumen) {
+            <div class="budget-summary" aria-label="Proyección anual del escenario de HealthyDrinks">
+                <article><span>Ingresos anuales estimados, sin IVA</span><strong>{{ dinero(resumen.ingreso) }}</strong></article>
+                <article><span>Costo de producción anual estimado</span><strong>{{ dinero(resumen.costoProduccion) }}</strong></article>
+                <article><span>Utilidad operativa anual estimada</span><strong>{{ dinero(resumen.utilidadOperativa) }}</strong></article>
+            </div>
+            <p>Proyección con 12 meses al volumen y precio editados; incluye los costos fijos mensuales. El costo de producción en $0,00 es un valor pendiente, no un costo real.</p>
+        }
         <div class="simulator-fields">
-            <label>PVP sin IVA por jugo (USD)
+            <label>Precio de venta inicial al cliente, sin IVA (USD)
                 <input type="number" min="0.01" step="0.01" [ngModel]="datosSimulador().precio"
                     (ngModelChange)="actualizarSimulador('precio', $event)" />
             </label>
-            <label>Costo cliente antes de IVA por jugo (USD)
+            <label>PVP inicial al consumidor, sin IVA (USD)
+                <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().precioConsumidor"
+                    (ngModelChange)="actualizarSimulador('precioConsumidor', $event)" />
+                <small>Se carga de pvp_sin_iva. Si falta, ingrésalo para proyectar la demanda; $0,00 significa que no hay referencia.</small>
+            </label>
+            <label>Costo de producción unitario ($)
                 <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costoUnitario"
                     (ngModelChange)="actualizarSimulador('costoUnitario', $event)" />
+                <small>Materia prima, envase y costo indirecto. Inicia en $0,00 porque la base no contiene este costo; ingresa el valor real.</small>
             </label>
-            <label>Jugos vendidos al mes al precio actual
-                <input type="number" min="0" step="1" [ngModel]="datosSimulador().unidades"
+            <label>Unidades mensuales del escenario
+                <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().unidades"
                     (ngModelChange)="actualizarSimulador('unidades', $event)" />
-                <input class="sales-range" type="range" min="0" max="1000" step="10"
-                    aria-label="Ajustar jugos vendidos al mes, de 0 a 1000"
+                <input class="sales-range" type="range" min="0" [max]="maxUnidadesSimulador()" step="10"
+                    aria-label="Ajustar jugos vendidos al mes"
                     [ngModel]="datosSimulador().unidades"
                     (ngModelChange)="actualizarSimulador('unidades', $event)" />
             </label>
-            <label>Unidades menos por cada dólar de aumento
-                <input type="number" min="0.01" step="0.01" [ngModel]="datosSimulador().cambioDemanda"
-                    (ngModelChange)="actualizarSimulador('cambioDemanda', $event)" />
+            <label>Elasticidad precio de la demanda (valor absoluto)
+                <input type="number" min="0" step="0.1" [ngModel]="datosSimulador().elasticidad"
+                    (ngModelChange)="actualizarSimulador('elasticidad', $event)" />
+                <small>1,0 por defecto: un aumento de 1% en el PVP reduce las unidades estimadas en 1%. Es un supuesto editable; no se ha estimado con ventas observadas.</small>
+            </label>
+            <label>Traslado del cambio B2B al PVP (%)
+                <input type="number" min="0" step="1" [ngModel]="datosSimulador().trasladoPvpPct"
+                    (ngModelChange)="actualizarSimulador('trasladoPvpPct', $event)" />
+                <small>100% por defecto: cada $0,05 de cambio en el precio de HealthyDrinks cambia el PVP en $0,05. Ajusta según la política del cliente.</small>
             </label>
             <label>Costos fijos mensuales (USD)
                 <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costosFijos"
@@ -641,17 +747,17 @@
         @if (resultadoSimulador(); as r) {
             <div class="simulator-results">
                 <article><span>Punto de equilibrio al precio actual</span><strong>{{ numero(r.equilibrio) }}</strong><small>jugos al mes</small></article>
-                <article><span>Ganancia actual</span><strong>{{ dinero(r.gananciaActual) }}</strong><small>USD al mes</small></article>
-                <article><span>Precio óptimo estimado</span><strong>{{ dinero(r.precioOptimo) }}</strong><small>USD por jugo</small></article>
-                <article><span>Ganancia al precio óptimo</span><strong>{{ dinero(r.gananciaOptima) }}</strong><small>USD al mes</small></article>
+                <article><span>Utilidad operativa estimada al precio inicial</span><strong>{{ dinero(r.gananciaActual) }}</strong><small>USD al mes · HealthyDrinks</small></article>
+                <article><span>Precio B2B óptimo del escenario</span><strong>{{ dinero(r.precioOptimo) }}</strong><small>{{ r.precioOptimo !== null ? 'PVP estimado al consumidor: ' + dinero(pvpOptimoSimulador()) : 'Faltan datos para proyectar la demanda' }}</small></article>
+                <article><span>Utilidad operativa al precio óptimo</span><strong>{{ dinero(r.gananciaOptima) }}</strong><small>{{ r.gananciaOptima !== null ? 'USD al mes · escenario' : 'Faltan datos para proyectar la demanda' }}</small></article>
             </div>
             @if (graficoSimulador(); as g) {
                 <section class="simulator-chart" aria-label="Comparación visual de la simulación">
                     <div class="chart-heading">
-                        <h3>Ganancia estimada según el precio</h3>
+                        <h3>Resultado según el precio</h3>
                         <p>Al cambiar los jugos vendidos, se actualizan la curva y los dos escenarios.</p>
                     </div>
-                    <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio por jugo en dólares. Eje Y: ganancia mensual en dólares. Curva de ganancia con puntos actual y óptimo.">
+                    <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio de venta al cliente en dólares. Eje Y: utilidad operativa mensual estimada de HealthyDrinks. Curva con precio inicial y óptimo del escenario.">
                         @for (marca of g.marcasGanancia; track $index) {
                             <line class="chart-grid" x1="100" x2="630" [attr.y1]="marca.y" [attr.y2]="marca.y" />
                             <text class="chart-tick" x="90" [attr.y]="marca.y + 4" text-anchor="end">{{ dinero(marca.valor) }}</text>
@@ -665,31 +771,32 @@
                         <line class="chart-axis-line" x1="100" x2="100" y1="40" y2="225" />
                         <polyline class="chart-curve" [attr.points]="g.linea" />
                         <circle class="chart-current" [attr.cx]="g.actual.x" [attr.cy]="g.actual.y" r="6">
-                            <title>Precio actual: {{ dinero(datosSimulador().precio) }} · Ganancia: {{ dinero(r.gananciaActual) }}</title>
+                            <title>Precio inicial de venta al cliente: {{ dinero(datosSimulador().precio) }} · Utilidad operativa: {{ dinero(r.gananciaActual) }}</title>
                         </circle>
                         @if (g.optimo; as punto) {
                             <circle class="chart-optimal" [attr.cx]="punto.x" [attr.cy]="punto.y" r="6">
-                                <title>Precio óptimo: {{ dinero(r.precioOptimo) }} · Ganancia: {{ dinero(r.gananciaOptima) }}</title>
+                                <title>Precio B2B óptimo: {{ dinero(r.precioOptimo) }} · PVP estimado: {{ dinero(pvpOptimoSimulador()) }} · Utilidad operativa: {{ dinero(r.gananciaOptima) }}</title>
                             </circle>
                         }
-                        <text class="chart-axis-title" x="365" y="288" text-anchor="middle">X · Precio por jugo (USD)</text>
-                        <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Y · Ganancia mensual (USD)</text>
+                        <text class="chart-axis-title" x="365" y="288" text-anchor="middle">Precio de Venta al Cliente ($)</text>
+                        <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Utilidad operativa (USD/mes)</text>
                     </svg>
-                    <p class="chart-caption">La línea punteada marca ganancia cero. Los puntos muestran el precio actual y el precio óptimo estimado.</p>
-                    <div class="chart-legend"><span class="current">Actual: {{ dinero(r.gananciaActual) }}</span>
-                        @if (r.gananciaOptima !== null) { <span class="optimal">Precio óptimo: {{ dinero(r.gananciaOptima) }}</span> }
+                    <p class="chart-caption">La línea punteada marca utilidad cero. El punto inicial usa p₀; el otro muestra el precio óptimo estimado.</p>
+                    <p class="chart-caption">p₀ inicia en el Costo Cliente antes de IVA; PVP₀ inicia en el precio de reventa sin IVA del cliente. La elasticidad se aplica al cambio porcentual del PVP, mientras que la utilidad de HealthyDrinks usa el precio B2B y el costo de producción ingresado manualmente. Es una simulación antes de impuestos.</p>
+                    <div class="chart-legend"><span class="current">Precio B2B inicial {{ dinero(datosSimulador().precio) }} · PVP {{ dinero(datosSimulador().precioConsumidor) }}: {{ dinero(r.gananciaActual) }}</span>
+                        @if (r.gananciaOptima !== null) { <span class="optimal">Precio B2B óptimo {{ dinero(r.precioOptimo) }} · PVP estimado {{ dinero(pvpOptimoSimulador()) }}: {{ dinero(r.gananciaOptima) }}</span> }
                     </div>
                     <div class="chart-explanation">
                         <strong>¿De dónde sale la curva?</strong>
-                        <p>Para cada precio del eje X calculamos los jugos que se venderían:
-                            Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} − {{ numero(datosSimulador().cambioDemanda) }} × (p − {{ dinero(datosSimulador().precio) }})).
-                            Después calculamos la ganancia del eje Y:
+                        <p>Para cada precio B2B p estimamos el PVP = máx(0, {{ dinero(datosSimulador().precioConsumidor) }} + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p − {{ dinero(datosSimulador().precio) }})).
+                            Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} × [1 − {{ numero(datosSimulador().elasticidad) }} × (PVP − {{ dinero(datosSimulador().precioConsumidor) }}) / {{ dinero(datosSimulador().precioConsumidor) }}]).
+                            Luego calculamos la utilidad operativa del eje Y:
                             G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
                         <p>Desde {{ dinero(g.precioSinDemanda) }} por jugo la demanda estimada llega a cero; por eso la curva queda plana en
                             {{ dinero(-datosSimulador().costosFijos) }} si el gráfico llega a ese precio.</p>
                     </div>
                     <h3>Jugos vendidos al mes</h3>
-                    <div class="volume-row"><span>Actual: {{ numero(datosSimulador().unidades) }}</span>
+                    <div class="volume-row"><span>Al precio inicial: {{ numero(datosSimulador().unidades) }}</span>
                         <div class="volume-track"><i class="volume-current" [style.width.%]="g.volumenActualPct"></i></div></div>
                     @if (g.volumenOptimoPct !== null) {
                         <div class="volume-row"><span>Al precio óptimo: {{ numero(r.unidadesOptimas) }}</span>
@@ -699,21 +806,29 @@
             }
             @if (r.precioOptimo !== null) {
                 <p class="simulator-conclusion">Con el precio de {{ dinero(r.precioOptimo) }} se venderían aproximadamente
-                    {{ numero(r.unidadesOptimas) }} jugos y el margen mensual cambiaría en
+                    {{ numero(r.unidadesOptimas) }} jugos y la utilidad operativa mensual cambiaría en
                     <strong>{{ dinero(r.diferencia) }} al mes</strong>.</p>
+            } @else if (datosSimulador().precioConsumidor === 0 || datosSimulador().elasticidad === 0 || datosSimulador().trasladoPvpPct === 0) {
+                <p class="simulator-conclusion">Se calcula la utilidad al precio inicial. Para predecir otros precios hacen falta un PVP al consumidor y supuestos de elasticidad y traslado al PVP mayores que cero.</p>
             } @else {
                 <p class="simulator-conclusion">Con estos datos no existe un precio con margen positivo y demanda estimada.</p>
             }
+        } @else if (registroSimulador() && registroSimulador()!.costo_sin_iva === null) {
+            <p class="simulator-conclusion" role="status">Este producto aparece en el tarifario, pero falta el costo cliente antes de IVA para calcular.</p>
+        } @else if (presupuestoSimulador() && precioPresupuestoVerificado() && !resumenPresupuesto()) {
+            <p class="simulator-conclusion" role="status">La relación está guardada, pero faltan importes en el tarifario para calcular la rentabilidad.</p>
+        } @else if (presupuestoSimulador() && !precioPresupuestoVerificado()) {
+            <p class="simulator-conclusion" role="status">Selecciona y confirma el precio correspondiente para calcular con las unidades del presupuesto.</p>
         } @else {
-            <p class="simulator-conclusion" role="alert">Ingresa valores no negativos, un precio mayor que cero y un cambio de demanda mayor que cero.</p>
+            <p class="simulator-conclusion" role="alert">Ingresa importes válidos y un precio mayor que cero.</p>
         }
         <div class="simulator-explanation">
             <strong>¿Cómo interviene la derivada?</strong>
-            <p>Primero se calcula la demanda estimada: Q(p) = ventas actuales − cambio de demanda × (p − precio actual).
-                Luego, la ganancia: G(p) = (p − costo unitario) × Q(p) − costos fijos.
-                La derivada de G indica cuánto cambia la ganancia al mover el precio; cuando vale cero se encuentra el máximo de este modelo.</p>
+            <p>Primero estimamos cuánto cambiaría el PVP del cliente al cambiar el precio B2B. Aplicamos la elasticidad al cambio porcentual de ese PVP para obtener Q(p).
+                La utilidad operativa mensual de HealthyDrinks es G(p) = (p − costo de producción unitario) × Q(p) − costos fijos.
+                La derivada de G encuentra el máximo del escenario cuando existen PVP, elasticidad y traslado al consumidor.</p>
         </div>
-        <p class="simulator-note">Modelo ilustrativo en USD, sin IVA, con demanda lineal y costo unitario constante. Al elegir un producto se estima el margen entre PVP y costo cliente; no representa la utilidad del fabricante. Los datos no se guardan ni modifican el tarifario.</p>
+        <p class="simulator-note">Modelo ilustrativo en USD, sin IVA. El precio B2B inicial sale de Costo Cliente antes de IVA y el PVP inicial de pvp_sin_iva; ambos son editables. Q₀ usa el presupuesto anual dividido entre doce. La elasticidad 1,0 y el traslado al PVP 100% son supuestos, no estimaciones observadas; el costo de producción empieza en $0,00 por falta de datos. La utilidad operativa estimada de HealthyDrinks es antes de impuestos. El modelo no modifica la base de datos.</p>
     </section>
 </main>
 }
@@ -722,20 +837,56 @@
 <section class="print-document print-simulator" aria-label="Análisis de rentabilidad para impresión">
     <header class="print-heading">
         <img src="healthy-drinks-logo.png" alt="Healthy Drinks" width="2172" height="724" />
-        <div><h1>Simulación de venta de jugos</h1><p>Importes en USD, antes de IVA · Valores mensuales</p></div>
+        <div><h1>Simulación de rentabilidad de HealthyDrinks</h1><p>Importes en USD, antes de IVA · Valores mensuales</p></div>
     </header>
     @if (registroSimulador(); as producto) {
         <p>Producto: {{ producto.producto }} · Cliente: {{ producto.cliente }} · Período: {{ producto.periodo }}</p>
     } @else {
         <p>Ejemplo ilustrativo de venta de jugos</p>
     }
+    @if (presupuestoSimulador(); as presupuesto) {
+        <p>Presupuesto {{ presupuesto.escenario }} {{ presupuesto.anio }}: {{ presupuesto.sku }} · {{ presupuesto.razon_social }} · {{ numero(presupuesto.unidades) }} unidades anuales ({{ numero(presupuesto.unidades / 12) }} mensuales en promedio).</p>
+        @if (!precioPresupuestoVerificado()) {
+            <p>La correspondencia del precio con el presupuesto no está verificada.</p>
+        }
+        <div class="print-chart budget-chart">
+            <h2>Unidades acumuladas del presupuesto</h2>
+            <svg viewBox="0 0 690 255" role="img" [attr.aria-label]="'Presupuesto acumulado: ' + numero(presupuesto.unidades) + ' unidades anuales'">
+                <line class="chart-grid" x1="52" x2="650" y1="45" y2="45" />
+                <line class="chart-grid" x1="52" x2="650" y1="125" y2="125" />
+                <line class="chart-axis-line" x1="52" x2="650" y1="205" y2="205" />
+                <text class="chart-tick" x="46" y="49" text-anchor="end">{{ numero(presupuesto.unidades) }}</text>
+                <text class="chart-tick" x="46" y="129" text-anchor="end">{{ numero(presupuesto.unidades / 2) }}</text>
+                <text class="chart-tick" x="46" y="209" text-anchor="end">0</text>
+                @for (mes of mesesPresupuesto(); track mes.nombre) {
+                    <rect class="budget-bar" [attr.x]="mes.x" [attr.y]="mes.y" width="28" [attr.height]="mes.alto" rx="4">
+                        <title>{{ mes.nombre }}: {{ numero(mes.acumulado) }} unidades acumuladas</title>
+                    </rect>
+                    <text class="chart-tick" [attr.x]="mes.x + 14" y="225" text-anchor="middle">{{ mes.nombre }}</text>
+                }
+            </svg>
+            <p>Distribución uniforme del total anual; no son ventas mensuales observadas.</p>
+        </div>
+    }
+    @if (resumenPresupuesto(); as resumen) {
+        <h2>Proyección anual del escenario</h2>
+        <table class="print-list"><tbody>
+            <tr><th>Ingresos estimados, sin IVA</th><td>{{ dinero(resumen.ingreso) }}</td></tr>
+            <tr><th>Costo de producción estimado</th><td>{{ dinero(resumen.costoProduccion) }}</td></tr>
+            <tr><th>Utilidad operativa estimada</th><td>{{ dinero(resumen.utilidadOperativa) }}</td></tr>
+        </tbody></table>
+    }
     <h2>Datos del escenario</h2>
     <table class="print-list">
         <tbody>
-            <tr><th>PVP sin IVA por jugo</th><td>{{ dinero(datosSimulador().precio) }}</td></tr>
-            <tr><th>Costo cliente antes de IVA por jugo</th><td>{{ dinero(datosSimulador().costoUnitario) }}</td></tr>
-            <tr><th>Ventas actuales</th><td>{{ numero(datosSimulador().unidades) }} jugos/mes</td></tr>
-            <tr><th>Cambio de demanda</th><td>{{ numero(datosSimulador().cambioDemanda) }} unidades menos por cada dólar de aumento</td></tr>
+            @if (datosSimulador().precio > 0) {
+                <tr><th>Precio inicial de venta al cliente, sin IVA</th><td>{{ dinero(datosSimulador().precio) }}</td></tr>
+                <tr><th>PVP inicial al consumidor, sin IVA</th><td>{{ datosSimulador().precioConsumidor > 0 ? dinero(datosSimulador().precioConsumidor) : 'Sin dato' }}</td></tr>
+                <tr><th>Costo de producción unitario, ingresado manualmente</th><td>{{ dinero(datosSimulador().costoUnitario) }}</td></tr>
+            }
+            <tr><th>Unidades mensuales del escenario</th><td>{{ numero(datosSimulador().unidades) }} jugos/mes</td></tr>
+            <tr><th>Elasticidad precio de la demanda</th><td>{{ numero(datosSimulador().elasticidad) }} (supuesto editable)</td></tr>
+            <tr><th>Traslado del cambio B2B al PVP</th><td>{{ numero(datosSimulador().trasladoPvpPct) }}% (supuesto editable)</td></tr>
             <tr><th>Costos fijos</th><td>{{ dinero(datosSimulador().costosFijos) }}/mes</td></tr>
         </tbody>
     </table>
@@ -744,18 +895,21 @@
         <table class="print-list">
             <tbody>
                 <tr><th>Punto de equilibrio al precio actual</th><td>{{ numero(r.equilibrio) }} jugos/mes</td></tr>
-                <tr><th>Ganancia actual</th><td>{{ dinero(r.gananciaActual) }}/mes</td></tr>
-                <tr><th>Precio óptimo estimado</th><td>{{ dinero(r.precioOptimo) }}</td></tr>
-                <tr><th>Ventas al precio óptimo</th><td>{{ numero(r.unidadesOptimas) }} jugos/mes</td></tr>
-                <tr><th>Ganancia al precio óptimo</th><td>{{ dinero(r.gananciaOptima) }}/mes</td></tr>
-                <tr><th>Cambio de ganancia</th><td>{{ dinero(r.diferencia) }}/mes</td></tr>
+                <tr><th>Utilidad operativa al precio inicial</th><td>{{ dinero(r.gananciaActual) }}/mes</td></tr>
+                @if (r.precioOptimo !== null) {
+                    <tr><th>Precio óptimo del escenario</th><td>{{ dinero(r.precioOptimo) }}</td></tr>
+                    <tr><th>PVP estimado al precio óptimo</th><td>{{ dinero(pvpOptimoSimulador()) }}</td></tr>
+                    <tr><th>Ventas al precio óptimo</th><td>{{ numero(r.unidadesOptimas) }} jugos/mes</td></tr>
+                    <tr><th>Utilidad operativa al precio óptimo</th><td>{{ dinero(r.gananciaOptima) }}/mes</td></tr>
+                    <tr><th>Cambio de utilidad operativa</th><td>{{ dinero(r.diferencia) }}/mes</td></tr>
+                }
             </tbody>
         </table>
         @if (graficoSimulador(); as g) {
             <div class="print-chart">
-                <h2>Comparación visual</h2>
-                <p>Ganancia según el precio del jugo · Actual: {{ dinero(r.gananciaActual) }} · Precio óptimo: {{ dinero(r.gananciaOptima) }}</p>
-                <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio por jugo. Eje Y: ganancia mensual.">
+                <h2>Resultado según el precio</h2>
+                <p>Precio inicial {{ dinero(datosSimulador().precio) }}: {{ dinero(r.gananciaActual) }} · Precio óptimo {{ dinero(r.precioOptimo) }}: {{ dinero(r.gananciaOptima) }}</p>
+                <svg viewBox="0 0 690 310" role="img" aria-label="Eje X: precio de venta al cliente. Eje Y: utilidad operativa mensual estimada de HealthyDrinks.">
                     @for (marca of g.marcasGanancia; track $index) {
                         <line class="chart-grid" x1="100" x2="630" [attr.y1]="marca.y" [attr.y2]="marca.y" />
                         <text class="chart-tick" x="90" [attr.y]="marca.y + 4" text-anchor="end">{{ dinero(marca.valor) }}</text>
@@ -772,16 +926,20 @@
                     @if (g.optimo; as punto) {
                         <circle class="chart-optimal" [attr.cx]="punto.x" [attr.cy]="punto.y" r="6" />
                     }
-                    <text class="chart-axis-title" x="365" y="288" text-anchor="middle">X · Precio por jugo (USD)</text>
-                    <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Y · Ganancia mensual (USD)</text>
+                    <text class="chart-axis-title" x="365" y="288" text-anchor="middle">Precio de Venta al Cliente ($)</text>
+                    <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Utilidad operativa (USD/mes)</text>
                 </svg>
-                <p>Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} − {{ numero(datosSimulador().cambioDemanda) }} × (p − {{ dinero(datosSimulador().precio) }})); G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
+                <p>PVP(p) = máx(0, {{ dinero(datosSimulador().precioConsumidor) }} + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p − {{ dinero(datosSimulador().precio) }})); Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} × [1 − {{ numero(datosSimulador().elasticidad) }} × (PVP(p) − {{ dinero(datosSimulador().precioConsumidor) }}) / {{ dinero(datosSimulador().precioConsumidor) }}]); G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
                 <p>Si el precio llega a {{ dinero(g.precioSinDemanda) }}, la demanda estimada es cero y la ganancia queda en {{ dinero(-datosSimulador().costosFijos) }}.</p>
             </div>
         }
     }
-    <p>Q(p) = ventas actuales − cambio de demanda × (p − precio actual). G(p) = (p − costo unitario) × Q(p) − costos fijos. La derivada de G permite hallar el precio donde su pendiente es cero.</p>
-    <p class="print-note">Modelo ilustrativo, sin IVA, con demanda lineal. Al elegir un producto se estima el margen entre PVP y costo cliente; no representa la utilidad del fabricante. No modifica los precios guardados.</p>
+    @if (datosSimulador().precioConsumidor > 0 && datosSimulador().elasticidad > 0 && datosSimulador().trasladoPvpPct > 0) {
+        <p>La elasticidad se aplica al cambio porcentual del PVP estimado. G(p) = (p − c) × Q(p) − CF. La derivada de G permite hallar el máximo del escenario.</p>
+    } @else {
+        <p>No se estima un precio óptimo porque no hay un dato de respuesta de demanda.</p>
+    }
+    <p class="print-note">El precio B2B inicial sale de Costo Cliente antes de IVA y el PVP inicial de pvp_sin_iva. El costo de producción se ingresa manualmente; $0,00 inicial indica que falta ese dato. Elasticidad y traslado al PVP son supuestos editables, no valores observados. La utilidad operativa estimada de HealthyDrinks es antes de impuestos. No modifica los precios guardados.</p>
 </section>
 } @else {
 <section class="print-document" aria-label="Lista de precios para impresión">
