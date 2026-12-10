@@ -20,6 +20,30 @@
     padding: 24px;
 }
 
+.price-modal.edit-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(960px, 100%);
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow: hidden;
+}
+
+.edit-modal .edit-header,
+.edit-modal .modal-footer {
+    flex: none;
+}
+
+.edit-modal .edit-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.edit-modal .modal-footer {
+    margin-top: auto;
+}
+
 .modal-header {
     display: flex;
     align-items: flex-start;
@@ -214,6 +238,7 @@
 @media (max-width: 750px) {
     .modal-backdrop { padding: 10px; }
     .price-modal { max-height: 96dvh; border-radius: 16px; }
+    .price-modal.edit-modal { max-height: calc(100dvh - 20px); }
     .modal-header { padding: 20px; }
     .modal-body { padding: 2px 20px 8px; }
     .modal-catalog-fields { padding: 15px; }

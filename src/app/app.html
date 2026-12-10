@@ -322,47 +322,6 @@
                 </form>
             </div>
         }
-        @if (registroEditando(); as registro) {
-            <div class="modal-backdrop">
-                <form
-                    class="price-modal"
-                    (ngSubmit)="guardar(registro)"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Editar ítem de la lista de precios"
-                >
-                    <h2>Editar ítem</h2>
-                    <div class="modal-fields">
-                        <label>VENDEDOR<input [value]="registro.vendedor" readonly /></label>
-                        <label>CLIENTE<input [value]="registro.cliente" readonly /></label>
-                        <label>PRODUCTO<input [value]="registro.producto" readonly /></label>
-                        <label
-                            >CÓDIGO DE BARRAS<input [value]="registro.cod_barra ?? ''" readonly
-                        /></label>
-                        @for (campo of campos; track campo.key) {
-                            <label
-                                >{{ campo.label
-                                }}<input
-                                    type="number"
-                                    [name]="campo.key"
-                                    [(ngModel)]="borrador[campo.key]"
-                                    min="0"
-                                    [max]="campo.key === 'descuento_pct' ? 100 : 999999.9999"
-                                    [step]="campo.key === 'descuento_pct' ? 0.01 : 0.0001"
-                            /></label>
-                        }
-                    </div>
-                    <div class="row-actions">
-                        <button type="button" (click)="editando.set(null)" [disabled]="guardando()">
-                            Cancelar
-                        </button>
-                        <button class="primary" type="submit" [disabled]="guardando()">
-                            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        }
         @if (eliminando(); as registro) {
             <div class="modal-backdrop">
                 <div class="price-modal delete-modal" role="alertdialog" aria-modal="true"
@@ -833,6 +792,54 @@
 </main>
 }
 </div>
+@if (registroEditando(); as registro) {
+            <div class="modal-backdrop edit-backdrop">
+                <form
+                    class="price-modal edit-modal"
+                    (ngSubmit)="guardar(registro)"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="edit-title"
+                >
+                    <div class="modal-header edit-header">
+                        <div><span class="modal-kicker">LISTA DE PRECIOS</span><h2 id="edit-title">Editar ítem</h2>
+                            <p>{{ registro.producto }} · {{ registro.cliente }}</p></div>
+                        <button class="modal-close" type="button" aria-label="Cerrar" (click)="editando.set(null)" [disabled]="guardando()">×</button>
+                    </div>
+                    <div class="modal-body edit-body">
+                    <div class="modal-fields">
+                        <label>VENDEDOR<input [value]="registro.vendedor" readonly /></label>
+                        <label>CLIENTE<input [value]="registro.cliente" readonly /></label>
+                        <label>PRODUCTO<input [value]="registro.producto" readonly /></label>
+                        <label
+                            >CÓDIGO DE BARRAS<input [value]="registro.cod_barra ?? ''" readonly
+                        /></label>
+                        @for (campo of campos; track campo.key) {
+                            <label
+                                >{{ campo.label
+                                }}<input
+                                    type="number"
+                                    [name]="campo.key"
+                                    [(ngModel)]="borrador[campo.key]"
+                                    min="0"
+                                    [max]="campo.key === 'descuento_pct' ? 100 : 999999.9999"
+                                    [step]="campo.key === 'descuento_pct' ? 0.01 : 0.0001"
+                            /></label>
+                        }
+                    </div>
+                    </div>
+                    @if (aviso()) { <p class="modal-error" role="alert">{{ aviso() }}</p> }
+                    <div class="row-actions modal-footer">
+                        <button type="button" (click)="editando.set(null)" [disabled]="guardando()">
+                            Cancelar
+                        </button>
+                        <button class="primary" type="submit" [disabled]="guardando()">
+                            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
 @if (seccion() === 'simulador') {
 <section class="print-document print-simulator" aria-label="Análisis de rentabilidad para impresión">
     <header class="print-heading">
