@@ -15,7 +15,7 @@ import { AuthService } from './services/auth.service';
                 } @else {
                     <p class="login-eyebrow">ACCESO AL SISTEMA</p>
                     <h1 id="login-title">Iniciar sesión</h1>
-                    <p>Ingresa con tu cuenta para consultar el tarifario y el simulador.</p>
+                    <p>Ingresa con tu cuenta para consultar el tarifario.</p>
                     <form (ngSubmit)="ingresar()">
                         <label for="login-email">Correo electrónico</label>
                         <input id="login-email" name="email" type="email" autocomplete="username"
