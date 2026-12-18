@@ -64,7 +64,7 @@
 }
 .simulator-results {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .simulator-results article {
@@ -242,18 +242,6 @@
   font-size: 10px;
   text-align: center;
 }
-.chart-explanation {
-  margin: 10px 0 20px;
-  padding: 12px 14px;
-  border-left: 3px solid #7952ff;
-  background: #f8f6ff;
-  color: #455976;
-  font-size: 11px;
-  line-height: 1.6;
-}
-.chart-explanation p {
-  margin: 5px 0 0;
-}
 .chart-legend {
   justify-content: flex-start;
   margin: 12px auto 20px;
@@ -270,57 +258,209 @@
 .chart-legend .optimal::before {
   background: #e19330;
 }
-.volume-row {
-  display: grid;
-  grid-template-columns: 165px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  margin-top: 9px;
-  font-size: 10px;
-}
-.volume-track {
-  height: 11px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #eef1f8;
-}
-.volume-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-}
-.volume-current {
-  background: #20a6be;
-}
-.volume-optimal {
-  background: #e19330;
-}
 .simulator-conclusion {
   margin: 16px 0 0;
   font-size: 12px;
   line-height: 1.5;
 }
-.simulator-explanation {
+.simulator-note {
+  margin-bottom: 0;
+}
+/* ¿Qué pasa si cambio el precio? */
+.price-test {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e7eaf4;
+  border-radius: 12px;
+}
+.price-test h3 {
+  margin: 0 0 12px;
+  color: #304361;
+  font-size: 14px;
+}
+.price-test h4 {
+  margin: 22px 0 8px;
+  color: #455976;
+  font-size: 12px;
+}
+.price-test svg {
+  display: block;
+  width: 100%;
+  max-width: 690px;
+  height: auto;
+  margin: 14px auto 0;
+}
+.sensitivity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 11px;
+  color: #455976;
+}
+.sensitivity small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 10px;
+}
+.sensitivity-options {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #d6ccff;
+  border-radius: 8px;
+}
+.sensitivity-options button {
+  padding: 6px 14px;
+  border: 0;
+  border-right: 1px solid #d6ccff;
+  background: white;
+  color: #5541a6;
+  font-size: 11px;
+  cursor: pointer;
+}
+.sensitivity-options button:last-child {
+  border-right: 0;
+}
+.sensitivity-options button.active {
+  background: #7952ff;
+  color: white;
+}
+.price-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-top: 16px;
-  padding: 14px;
-  border-left: 3px solid #8d71e4;
+  color: #455976;
+  font-size: 12px;
+}
+.price-slider strong {
+  color: #c47a1c;
+}
+.price-slider input {
+  width: 100%;
+  accent-color: #e19330;
+  cursor: pointer;
+}
+.price-test-result {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.price-test-result > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fbf7f0;
+}
+.price-test-result span,
+.price-test-result small {
+  color: #667892;
+  font-size: 10px;
+}
+.price-test-result strong {
+  color: #304361;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.price-test-result.is-better > div:last-child small {
+  color: #1f8a5b;
+  font-weight: bold;
+}
+.price-test-result.is-worse > div:last-child small {
+  color: #c2413b;
+  font-weight: bold;
+}
+.chart-legend .zero::before {
+  border-radius: 0;
+  height: 0;
+  border-top: 2px dashed #9aa9bd;
+  background: none;
+  vertical-align: middle;
+}
+.scenario-table-wrap {
+  overflow-x: auto;
+}
+.scenario-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.scenario-table th,
+.scenario-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #eef1f8;
+  text-align: right;
+}
+.scenario-table th:first-child,
+.scenario-table td:first-child {
+  text-align: left;
+}
+.scenario-table th {
+  color: #667892;
+  font-size: 10px;
+  font-weight: normal;
+}
+.scenario-table tbody tr {
+  cursor: pointer;
+}
+.scenario-table tbody tr:hover {
+  background: #f8f6ff;
+}
+.scenario-table tr.is-current {
+  background: #effaf8;
+}
+.scenario-table tr.is-best {
+  background: #fff4e3;
+  font-weight: bold;
+}
+.scenario-table .up {
+  color: #1f8a5b;
+}
+.scenario-table .down {
+  color: #c2413b;
+}
+.best-tag {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #e19330;
+  color: white;
+  font-size: 9px;
+}
+.simulator-advanced {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
   background: #faf9ff;
   color: #455976;
   font-size: 11px;
   line-height: 1.6;
 }
-.simulator-explanation p {
-  margin: 5px 0 0;
+.simulator-advanced summary {
+  color: #5541a6;
+  font-weight: bold;
+  cursor: pointer;
 }
-.simulator-note {
-  margin-bottom: 0;
+.simulator-advanced .simulator-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 640px;
+  margin: 12px 0;
+}
+.simulator-advanced ol {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.simulator-formula {
+  color: #7c8ba2;
+  font-size: 10px;
 }
 @media (max-width: 1050px) {
   .simulator-fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .simulator-results {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 650px) {
@@ -336,9 +476,8 @@
   .chart-heading {
     display: block;
   }
-  .volume-row {
+  .price-test-result {
     grid-template-columns: 1fr;
-    gap: 4px;
   }
 }
 @media print {
@@ -368,5 +507,12 @@
   .print-simulator > p {
     font-size: 9pt;
     line-height: 1.5;
+  }
+  .print-simulator .print-scenarios th {
+    width: auto;
+    text-align: center;
+  }
+  .print-simulator .print-scenarios tr.is-best td {
+    font-weight: bold;
   }
 }

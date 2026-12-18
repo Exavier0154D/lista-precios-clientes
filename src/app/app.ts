@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, OnInit, untracked } from '
 import { FormsModule } from '@angular/forms';
 import { SmartSelect } from './shared/smart-select';
 import { TarifarioService, MaestroPrecio, CampoPrecio, OpcionCatalogo, PresupuestoUnidades } from './services/tarifario.service';
-import { calcularRentabilidad, crearGraficoRentabilidad, precioConsumidorEstimado, DatosRentabilidad, ELASTICIDAD_INICIAL, MotivoSinOptimo, RANGO_CONFIABLE } from './shared/simulador-rentabilidad';
+import { calcularRentabilidad, cambioUnidadesPct, crearGraficoRentabilidad, simularCambio, DatosRentabilidad, ELASTICIDAD_INICIAL, MotivoSinPrediccion, NIVELES_SENSIBILIDAD, RANGO_PRUEBA } from './shared/simulador-rentabilidad';
 import { AuthService } from './services/auth.service';
 import { Login } from './login';
 @Component({
@@ -237,24 +237,39 @@ export class App implements OnInit {
             this.registroSimulador()!.costo_sin_iva === null)
             ? null : calcularRentabilidad(this.datosSimulador()),
     );
+    /** Cambio de precio (en %) que el usuario prueba con el deslizador. */
+    readonly cambioPrueba = signal(0);
+    readonly rangoPrueba = RANGO_PRUEBA;
+    readonly nivelesSensibilidad = NIVELES_SENSIBILIDAD;
     readonly graficoSimulador = computed(() =>
-        crearGraficoRentabilidad(this.datosSimulador(), this.resultadoSimulador()),
+        crearGraficoRentabilidad(this.datosSimulador(), this.resultadoSimulador(), this.cambioPrueba()),
     );
-    readonly pvpOptimoSimulador = computed(() => {
-        const precio = this.resultadoSimulador()?.precioOptimo;
-        return precio === null || precio === undefined ? null : precioConsumidorEstimado(this.datosSimulador(), precio);
-    });
-    readonly rangoConfiablePct = RANGO_CONFIABLE * 100;
-    explicacionSinOptimo(motivo: MotivoSinOptimo | null) {
+    readonly pruebaSimulador = computed(() =>
+        this.resultadoSimulador()?.escenarios.length
+            ? simularCambio(this.datosSimulador(), this.cambioPrueba(), this.resultadoSimulador()!.gananciaActual)
+            : null,
+    );
+    /** Ej.: con elasticidad 2, si el PVP sube 10% se venden ~17% menos jugos. */
+    readonly caidaVentasPct = computed(() => Math.abs(cambioUnidadesPct(this.datosSimulador().elasticidad)));
+    readonly nivelSensibilidad = computed(() =>
+        NIVELES_SENSIBILIDAD.find((nivel) => nivel.elasticidad === this.datosSimulador().elasticidad)?.etiqueta ?? 'Personalizado',
+    );
+    explicacionSinPrediccion(motivo: MotivoSinPrediccion | null) {
         switch (motivo) {
-            case 'sin-pvp': return 'Se calcula la utilidad al precio inicial. Para predecir otros precios hace falta el PVP al consumidor.';
-            case 'sin-demanda': return 'Se calcula la utilidad al precio inicial. Para predecir otros precios hacen falta unidades mayores que cero.';
-            case 'sin-elasticidad': return 'Con elasticidad 0 las unidades no cambian con el precio, así que la utilidad siempre sube al subir el precio: no hay precio óptimo.';
-            case 'sin-traslado': return 'Con traslado 0% el PVP no cambia y las unidades tampoco, así que la utilidad siempre sube al subir el precio: no hay precio óptimo.';
-            case 'inelastica': return 'Con elasticidad de 1 o menos la demanda es inelástica: según el modelo, subir el precio siempre aumenta la utilidad, por lo que no hay precio óptimo. Revisa el supuesto; en la práctica la elasticidad crece al alejarse del precio actual.';
-            case 'sin-costo': return 'Ingresa el costo de producción unitario para calcular el precio óptimo; sin él solo se ve la utilidad al precio inicial.';
-            default: return 'Con estos datos no se puede calcular un precio óptimo.';
+            case 'sin-pvp': return 'Para estimar qué pasa al cambiar el precio hace falta el PVP al consumidor.';
+            case 'sin-demanda': return 'Para estimar qué pasa al cambiar el precio hacen falta jugos vendidos al mes mayores que cero.';
+            case 'sin-costo': return 'Ingresa el costo de producción unitario para comparar precios: sin él la utilidad no es real.';
+            default: return '';
         }
+    }
+    cambioPorcentual(valor: number) {
+        return `${valor > 0 ? '+' : ''}${this.numero(Math.round(valor * 10) / 10)}%`;
+    }
+    dineroConSigno(valor: number) {
+        return `${valor > 0.005 ? '+' : ''}${this.dinero(valor)}`;
+    }
+    unidadesEnteras(valor: number) {
+        return Math.round(valor).toLocaleString('es-EC');
     }
     seleccionarTextoPresupuesto(texto: string) {
         this.relacionConfirmada.set('');
