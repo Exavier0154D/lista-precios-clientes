@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, OnInit, untracked } from '
 import { FormsModule } from '@angular/forms';
 import { SmartSelect } from './shared/smart-select';
 import { TarifarioService, MaestroPrecio, CampoPrecio, OpcionCatalogo, PresupuestoUnidades } from './services/tarifario.service';
-import { calcularRentabilidad, crearGraficoRentabilidad, precioConsumidorEstimado, DatosRentabilidad } from './shared/simulador-rentabilidad';
+import { calcularRentabilidad, crearGraficoRentabilidad, precioConsumidorEstimado, DatosRentabilidad, ELASTICIDAD_INICIAL, MotivoSinOptimo, RANGO_CONFIABLE } from './shared/simulador-rentabilidad';
 import { AuthService } from './services/auth.service';
 import { Login } from './login';
 @Component({
@@ -224,7 +224,7 @@ export class App implements OnInit {
         precioConsumidor: 0,
         costoUnitario: 0,
         unidades: 200,
-        elasticidad: 1,
+        elasticidad: ELASTICIDAD_INICIAL,
         trasladoPvpPct: 100,
         costosFijos: 150,
     });
@@ -244,6 +244,18 @@ export class App implements OnInit {
         const precio = this.resultadoSimulador()?.precioOptimo;
         return precio === null || precio === undefined ? null : precioConsumidorEstimado(this.datosSimulador(), precio);
     });
+    readonly rangoConfiablePct = RANGO_CONFIABLE * 100;
+    explicacionSinOptimo(motivo: MotivoSinOptimo | null) {
+        switch (motivo) {
+            case 'sin-pvp': return 'Se calcula la utilidad al precio inicial. Para predecir otros precios hace falta el PVP al consumidor.';
+            case 'sin-demanda': return 'Se calcula la utilidad al precio inicial. Para predecir otros precios hacen falta unidades mayores que cero.';
+            case 'sin-elasticidad': return 'Con elasticidad 0 las unidades no cambian con el precio, así que la utilidad siempre sube al subir el precio: no hay precio óptimo.';
+            case 'sin-traslado': return 'Con traslado 0% el PVP no cambia y las unidades tampoco, así que la utilidad siempre sube al subir el precio: no hay precio óptimo.';
+            case 'inelastica': return 'Con elasticidad de 1 o menos la demanda es inelástica: según el modelo, subir el precio siempre aumenta la utilidad, por lo que no hay precio óptimo. Revisa el supuesto; en la práctica la elasticidad crece al alejarse del precio actual.';
+            case 'sin-costo': return 'Ingresa el costo de producción unitario para calcular el precio óptimo; sin él solo se ve la utilidad al precio inicial.';
+            default: return 'Con estos datos no se puede calcular un precio óptimo.';
+        }
+    }
     seleccionarTextoPresupuesto(texto: string) {
         this.relacionConfirmada.set('');
         const key = this.opcionesPresupuestoSimulador().find((row) => row.texto === texto)?.key ?? '';
@@ -257,7 +269,7 @@ export class App implements OnInit {
                 precio: precio?.costo_sin_iva ?? 2.5,
                 precioConsumidor: precio?.pvp_sin_iva ?? 0,
                 costoUnitario: 0,
-                elasticidad: 1,
+                elasticidad: ELASTICIDAD_INICIAL,
                 trasladoPvpPct: 100,
             }));
             return;
@@ -272,7 +284,7 @@ export class App implements OnInit {
                 precio: guardado?.costo_sin_iva ?? 0,
                 precioConsumidor: guardado?.pvp_sin_iva ?? 0,
                 costoUnitario: 0,
-                elasticidad: 1,
+                elasticidad: ELASTICIDAD_INICIAL,
                 trasladoPvpPct: 100,
             }));
             return;
@@ -286,7 +298,7 @@ export class App implements OnInit {
             precio: this.registroSimuladorId() ? matches[0].costo_sin_iva ?? 0 : 0,
             precioConsumidor: this.registroSimuladorId() ? matches[0].pvp_sin_iva ?? 0 : 0,
             costoUnitario: 0,
-            elasticidad: 1,
+            elasticidad: ELASTICIDAD_INICIAL,
             trasladoPvpPct: 100,
         }));
     }
@@ -310,7 +322,7 @@ export class App implements OnInit {
                 precio: this.presupuestoSimulador() ? 0 : 2.5,
                 precioConsumidor: 0,
                 costoUnitario: 0,
-                elasticidad: 1,
+                elasticidad: ELASTICIDAD_INICIAL,
                 trasladoPvpPct: 100,
             }));
         }
@@ -322,7 +334,7 @@ export class App implements OnInit {
             precio: row.costo_sin_iva ?? 0,
             precioConsumidor: row.pvp_sin_iva ?? 0,
             costoUnitario: 0,
-            elasticidad: 1,
+            elasticidad: ELASTICIDAD_INICIAL,
             trasladoPvpPct: 100,
         }));
     }

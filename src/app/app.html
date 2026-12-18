@@ -678,7 +678,7 @@
             <label>Costo de producción unitario ($)
                 <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costoUnitario"
                     (ngModelChange)="actualizarSimulador('costoUnitario', $event)" />
-                <small>Materia prima, envase y costo indirecto. Inicia en $0,00 porque la base no contiene este costo; ingresa el valor real.</small>
+                <small>Materia prima, envase y costo indirecto. Inicia en $0,00 porque la base no contiene este costo; sin él no se calcula el precio óptimo.</small>
             </label>
             <label>Unidades mensuales del escenario
                 <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().unidades"
@@ -691,12 +691,12 @@
             <label>Elasticidad precio de la demanda (valor absoluto)
                 <input type="number" min="0" step="0.1" [ngModel]="datosSimulador().elasticidad"
                     (ngModelChange)="actualizarSimulador('elasticidad', $event)" />
-                <small>1,0 por defecto: un aumento de 1% en el PVP reduce las unidades estimadas en 1%. Es un supuesto editable; no se ha estimado con ventas observadas.</small>
+                <small>2,0 por defecto: un aumento de 1% en el PVP reduce las unidades estimadas en 2%, en cualquier nivel de precio. Debe ser mayor que 1 para que exista un precio óptimo. Es un supuesto editable; no se ha estimado con ventas observadas.</small>
             </label>
             <label>Traslado del cambio B2B al PVP (%)
-                <input type="number" min="0" step="1" [ngModel]="datosSimulador().trasladoPvpPct"
+                <input type="number" min="0" max="100" step="1" [ngModel]="datosSimulador().trasladoPvpPct"
                     (ngModelChange)="actualizarSimulador('trasladoPvpPct', $event)" />
-                <small>100% por defecto: cada $0,05 de cambio en el precio de HealthyDrinks cambia el PVP en $0,05. Ajusta según la política del cliente.</small>
+                <small>100% por defecto: si HealthyDrinks sube su precio 10%, el cliente sube el PVP 10% y mantiene su margen porcentual. Con 50% el PVP subiría 5%. Máximo 100%.</small>
             </label>
             <label>Costos fijos mensuales (USD)
                 <input type="number" min="0" step="0.01" [ngModel]="datosSimulador().costosFijos"
@@ -707,8 +707,8 @@
             <div class="simulator-results">
                 <article><span>Punto de equilibrio al precio actual</span><strong>{{ numero(r.equilibrio) }}</strong><small>jugos al mes</small></article>
                 <article><span>Utilidad operativa estimada al precio inicial</span><strong>{{ dinero(r.gananciaActual) }}</strong><small>USD al mes · HealthyDrinks</small></article>
-                <article><span>Precio B2B óptimo del escenario</span><strong>{{ dinero(r.precioOptimo) }}</strong><small>{{ r.precioOptimo !== null ? 'PVP estimado al consumidor: ' + dinero(pvpOptimoSimulador()) : 'Faltan datos para proyectar la demanda' }}</small></article>
-                <article><span>Utilidad operativa al precio óptimo</span><strong>{{ dinero(r.gananciaOptima) }}</strong><small>{{ r.gananciaOptima !== null ? 'USD al mes · escenario' : 'Faltan datos para proyectar la demanda' }}</small></article>
+                <article><span>Precio B2B óptimo del escenario</span><strong>{{ dinero(r.precioOptimo) }}</strong><small>{{ r.precioOptimo !== null ? 'PVP estimado al consumidor: ' + dinero(pvpOptimoSimulador()) : 'Sin precio óptimo con estos datos' }}</small></article>
+                <article><span>Utilidad operativa al precio óptimo</span><strong>{{ dinero(r.gananciaOptima) }}</strong><small>{{ r.gananciaOptima !== null ? 'USD al mes · escenario' : 'Sin precio óptimo con estos datos' }}</small></article>
             </div>
             @if (graficoSimulador(); as g) {
                 <section class="simulator-chart" aria-label="Comparación visual de la simulación">
@@ -741,18 +741,16 @@
                         <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Utilidad operativa (USD/mes)</text>
                     </svg>
                     <p class="chart-caption">La línea punteada marca utilidad cero. El punto inicial usa p₀; el otro muestra el precio óptimo estimado.</p>
-                    <p class="chart-caption">p₀ inicia en el Costo Cliente antes de IVA; PVP₀ inicia en el precio de reventa sin IVA del cliente. La elasticidad se aplica al cambio porcentual del PVP, mientras que la utilidad de HealthyDrinks usa el precio B2B y el costo de producción ingresado manualmente. Es una simulación antes de impuestos.</p>
+                    <p class="chart-caption">p₀ inicia en el Costo Cliente antes de IVA; PVP₀ inicia en el precio de reventa sin IVA del cliente. La elasticidad se aplica al PVP, mientras que la utilidad de HealthyDrinks usa el precio B2B y el costo de producción ingresado manualmente. Es una simulación antes de impuestos.</p>
                     <div class="chart-legend"><span class="current">Precio B2B inicial {{ dinero(datosSimulador().precio) }} · PVP {{ dinero(datosSimulador().precioConsumidor) }}: {{ dinero(r.gananciaActual) }}</span>
                         @if (r.gananciaOptima !== null) { <span class="optimal">Precio B2B óptimo {{ dinero(r.precioOptimo) }} · PVP estimado {{ dinero(pvpOptimoSimulador()) }}: {{ dinero(r.gananciaOptima) }}</span> }
                     </div>
                     <div class="chart-explanation">
                         <strong>¿De dónde sale la curva?</strong>
-                        <p>Para cada precio B2B p estimamos el PVP = máx(0, {{ dinero(datosSimulador().precioConsumidor) }} + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p − {{ dinero(datosSimulador().precio) }})).
-                            Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} × [1 − {{ numero(datosSimulador().elasticidad) }} × (PVP − {{ dinero(datosSimulador().precioConsumidor) }}) / {{ dinero(datosSimulador().precioConsumidor) }}]).
+                        <p>Para cada precio B2B p estimamos el PVP = {{ dinero(datosSimulador().precioConsumidor) }} × [1 + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p / {{ dinero(datosSimulador().precio) }} − 1)].
+                            Las unidades siguen una elasticidad constante: Q(p) = {{ numero(datosSimulador().unidades) }} × (PVP / {{ dinero(datosSimulador().precioConsumidor) }})^−{{ numero(datosSimulador().elasticidad) }}.
                             Luego calculamos la utilidad operativa del eje Y:
                             G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
-                        <p>Desde {{ dinero(g.precioSinDemanda) }} por jugo la demanda estimada llega a cero; por eso la curva queda plana en
-                            {{ dinero(-datosSimulador().costosFijos) }} si el gráfico llega a ese precio.</p>
                     </div>
                     <h3>Jugos vendidos al mes</h3>
                     <div class="volume-row"><span>Al precio inicial: {{ numero(datosSimulador().unidades) }}</span>
@@ -767,10 +765,11 @@
                 <p class="simulator-conclusion">Con el precio de {{ dinero(r.precioOptimo) }} se venderían aproximadamente
                     {{ numero(r.unidadesOptimas) }} jugos y la utilidad operativa mensual cambiaría en
                     <strong>{{ dinero(r.diferencia) }} al mes</strong>.</p>
-            } @else if (datosSimulador().precioConsumidor === 0 || datosSimulador().elasticidad === 0 || datosSimulador().trasladoPvpPct === 0) {
-                <p class="simulator-conclusion">Se calcula la utilidad al precio inicial. Para predecir otros precios hacen falta un PVP al consumidor y supuestos de elasticidad y traslado al PVP mayores que cero.</p>
+                @if (r.fueraDeRango) {
+                    <p class="simulator-conclusion" role="status">Atención: el precio óptimo se aleja más de {{ rangoConfiablePct }}% del precio actual. Tan lejos, la elasticidad supuesta probablemente ya no se cumple; tómalo como dirección, no como precio a aplicar.</p>
+                }
             } @else {
-                <p class="simulator-conclusion">Con estos datos no existe un precio con margen positivo y demanda estimada.</p>
+                <p class="simulator-conclusion">{{ explicacionSinOptimo(r.motivoSinOptimo) }}</p>
             }
         } @else if (registroSimulador() && registroSimulador()!.costo_sin_iva === null) {
             <p class="simulator-conclusion" role="status">Este producto aparece en el tarifario, pero falta el costo cliente antes de IVA para calcular.</p>
@@ -783,11 +782,11 @@
         }
         <div class="simulator-explanation">
             <strong>¿Cómo interviene la derivada?</strong>
-            <p>Primero estimamos cuánto cambiaría el PVP del cliente al cambiar el precio B2B. Aplicamos la elasticidad al cambio porcentual de ese PVP para obtener Q(p).
+            <p>Primero estimamos cuánto cambiaría el PVP del cliente al cambiar el precio B2B. Aplicamos una elasticidad constante a ese PVP para obtener Q(p).
                 La utilidad operativa mensual de HealthyDrinks es G(p) = (p − costo de producción unitario) × Q(p) − costos fijos.
-                La derivada de G encuentra el máximo del escenario cuando existen PVP, elasticidad y traslado al consumidor.</p>
+                Al igualar G′(p) = 0 se obtiene p* = (k + e × c) / (e − 1), con k = p₀ × (1 − traslado) / traslado. Ese punto es un máximo solo si la elasticidad e es mayor que 1 y hay costo de producción.</p>
         </div>
-        <p class="simulator-note">Modelo ilustrativo en USD, sin IVA. El precio B2B inicial sale de Costo Cliente antes de IVA y el PVP inicial de pvp_sin_iva; ambos son editables. Q₀ usa el presupuesto anual dividido entre doce. La elasticidad 1,0 y el traslado al PVP 100% son supuestos, no estimaciones observadas; el costo de producción empieza en $0,00 por falta de datos. La utilidad operativa estimada de HealthyDrinks es antes de impuestos. El modelo no modifica la base de datos.</p>
+        <p class="simulator-note">Modelo ilustrativo en USD, sin IVA. El precio B2B inicial sale de Costo Cliente antes de IVA y el PVP inicial de pvp_sin_iva; ambos son editables. Q₀ usa el presupuesto anual dividido entre doce. La elasticidad 2,0 y el traslado al PVP 100% son supuestos, no estimaciones observadas; el costo de producción empieza en $0,00 por falta de datos. La utilidad operativa estimada de HealthyDrinks es antes de impuestos. El modelo no modifica la base de datos.</p>
     </section>
 </main>
 }
@@ -936,15 +935,19 @@
                     <text class="chart-axis-title" x="365" y="288" text-anchor="middle">Precio de Venta al Cliente ($)</text>
                     <text class="chart-axis-title" x="18" y="135" text-anchor="middle" transform="rotate(-90 18 135)">Utilidad operativa (USD/mes)</text>
                 </svg>
-                <p>PVP(p) = máx(0, {{ dinero(datosSimulador().precioConsumidor) }} + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p − {{ dinero(datosSimulador().precio) }})); Q(p) = máx(0, {{ numero(datosSimulador().unidades) }} × [1 − {{ numero(datosSimulador().elasticidad) }} × (PVP(p) − {{ dinero(datosSimulador().precioConsumidor) }}) / {{ dinero(datosSimulador().precioConsumidor) }}]); G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
-                <p>Si el precio llega a {{ dinero(g.precioSinDemanda) }}, la demanda estimada es cero y la ganancia queda en {{ dinero(-datosSimulador().costosFijos) }}.</p>
+                <p>PVP(p) = {{ dinero(datosSimulador().precioConsumidor) }} × [1 + {{ numero(datosSimulador().trasladoPvpPct) }}% × (p / {{ dinero(datosSimulador().precio) }} − 1)]; Q(p) = {{ numero(datosSimulador().unidades) }} × (PVP(p) / {{ dinero(datosSimulador().precioConsumidor) }})^−{{ numero(datosSimulador().elasticidad) }}; G(p) = (p − {{ dinero(datosSimulador().costoUnitario) }}) × Q(p) − {{ dinero(datosSimulador().costosFijos) }}.</p>
             </div>
         }
     }
-    @if (datosSimulador().precioConsumidor > 0 && datosSimulador().elasticidad > 0 && datosSimulador().trasladoPvpPct > 0) {
-        <p>La elasticidad se aplica al cambio porcentual del PVP estimado. G(p) = (p − c) × Q(p) − CF. La derivada de G permite hallar el máximo del escenario.</p>
-    } @else {
-        <p>No se estima un precio óptimo porque no hay un dato de respuesta de demanda.</p>
+    @if (resultadoSimulador(); as r) {
+        @if (r.precioOptimo !== null) {
+            <p>Elasticidad constante sobre el PVP estimado. G(p) = (p − c) × Q(p) − CF; G′(p) = 0 da p* = (k + e × c) / (e − 1).</p>
+            @if (r.fueraDeRango) {
+                <p>El precio óptimo se aleja más de {{ rangoConfiablePct }}% del precio actual; la elasticidad supuesta probablemente no se cumple tan lejos.</p>
+            }
+        } @else {
+            <p>{{ explicacionSinOptimo(r.motivoSinOptimo) }}</p>
+        }
     }
     <p class="print-note">El precio B2B inicial sale de Costo Cliente antes de IVA y el PVP inicial de pvp_sin_iva. El costo de producción se ingresa manualmente; $0,00 inicial indica que falta ese dato. Elasticidad y traslado al PVP son supuestos editables, no valores observados. La utilidad operativa estimada de HealthyDrinks es antes de impuestos. No modifica los precios guardados.</p>
 </section>
